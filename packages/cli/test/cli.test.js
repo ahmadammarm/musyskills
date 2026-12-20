@@ -460,3 +460,43 @@ test('a broken config is a clear error', async () => {
   writeConfigFile({ skills: [] });
   await assert.rejects(run('add', 'pr-draft'), /"skills" must be an object/);
 });
+
+test('install sets up every skill and tool from musyskills.json', async () => {
+  writeConfigFile({ version: cliVersion, tools: ['claude', 'cursor'], skills: { 'pr-draft': {}, release: {} } });
+  await run('install');
+  for (const dir of [join(cwd, '.claude', 'skills'), join(cwd, '.cursor', 'skills')]) {
+    assert.ok(existsSync(skillFile(dir, 'pr-draft')), dir);
+    assert.ok(existsSync(skillFile(dir, 'release')), dir);
+  }
+});
+
+test('install without a config is a usage error', async () => {
+  await assert.rejects(run('install'), (e) => e instanceof UsageError && /No musyskills\.json/.test(e.message));
+});
+
+test('install refuses a different version with the exact command', async () => {
+  for (const version of ['1.0.0', '99.0.0']) {
+    writeConfigFile({ version, tools: ['claude'], skills: { 'pr-draft': {} } });
+    await assert.rejects(run('install'), new RegExp(`Run: npx musyskills@${version.replace(/\./g, '\\.')} install`));
+  }
+  assert.ok(!existsSync(join(cwd, '.claude')));
+});
+
+test('install reports a skill this version does not have', async () => {
+  writeConfigFile({ version: cliVersion, tools: ['claude'], skills: { nope: {} } });
+  await assert.rejects(run('install'), (e) => /nope/.test(e.message) && /musyskills\.json/.test(e.message));
+});
+
+test('update rewrites the config version', async () => {
+  await run('add', 'pr-draft');
+  writeConfigFile({ ...readConfigFile(), version: '0.0.1' });
+  await run('update');
+  assert.equal(readConfigFile().version, cliVersion);
+});
+
+test('install with empty tools falls back to detection', async () => {
+  mkdirSync(join(cwd, '.cursor'));
+  writeConfigFile({ version: cliVersion, tools: [], skills: { 'pr-draft': {} } });
+  await run('install');
+  assert.ok(existsSync(skillFile(join(cwd, '.cursor', 'skills'), 'pr-draft')));
+});

@@ -8,7 +8,7 @@ import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findP
 import { listSkills, readSkillFiles, templatesDir } from './skills.js';
 import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
-import { readConfig, writeConfig } from './config.js';
+import { CONFIG, readConfig, writeConfig } from './config.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -19,6 +19,7 @@ Usage:
   musyskills add <skill...> [--all]    Install skills (with no names, pick from a list)
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
+  musyskills install                   Install the skills and tools listed in musyskills.json
   musyskills doctor                    Show where skills are installed and their state
   musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
@@ -146,6 +147,8 @@ export async function main(
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
       if (!any) log('No skills installed by musyskills were found. Use "musyskills add" first.');
+      const config = !ctx.global && any ? readConfig(cwd) : null;
+      if (config) writeConfig(cwd, { ...config, version: pkg.version });
       return;
     }
     case 'doctor': {
@@ -168,6 +171,16 @@ export async function main(
       }
       return;
     }
+    case 'install': {
+      if (ctx.global) throw new UsageError("install works on a project's musyskills.json; run it without --global.");
+      const config = loadProjectConfig(cwd, 'install', skills);
+      const chosen = skills.filter((s) => s.name in config.skills);
+      const tools = config.tools.length ? validateTools(config.tools) : await resolveTools(undefined, null, ctx, io);
+      for (const dir of await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'ask' })) {
+        report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
+      }
+      return;
+    }
     case 'new':
       return newCommand(args, opts, { cwd, log });
     case 'lint':
@@ -178,6 +191,23 @@ export async function main(
 }
 
 export class UsageError extends Error {}
+
+/** The project's musyskills.json, checked against this CLI's version and skills. */
+function loadProjectConfig(cwd, command, skills) {
+  const config = readConfig(cwd);
+  if (!config) throw new UsageError(`No ${CONFIG} in this project. Create one with "musyskills add <skill...>".`);
+  if (config.version && config.version !== pkg.version) {
+    throw new Error(
+      `${CONFIG} was written by musyskills ${config.version}; this is ${pkg.version}. Run: npx musyskills@${config.version} ${command}`,
+    );
+  }
+  const known = new Set(skills.map((s) => s.name));
+  const unknown = Object.keys(config.skills).filter((n) => !known.has(n));
+  if (unknown.length) {
+    throw new Error(`${join(cwd, CONFIG)} lists ${unknown.join(', ')}, which musyskills ${pkg.version} does not have.`);
+  }
+  return config;
+}
 
 function newCommand(args, { category = 'development', reference = false }, { cwd, log }) {
   const [name, ...rest] = args;
