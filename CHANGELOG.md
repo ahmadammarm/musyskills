@@ -14,9 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills: every skill has a category (`development`, `marketing`, `product`, or `support`) in `metadata.category`.
 - Skills: a skill may keep checklists, tables, and sources in `REFERENCE.md` next to `SKILL.md`. New template in `templates/REFERENCE.md`.
 - Website docs: a "Write your own skill" section, the picker, and the new commands in the command reference.
+- CLI: in a project, `add` records the skills, tools, and musyskills version in `musyskills.json`, and `remove` takes skills out of it. `--no-save` skips this.
+- CLI: `musyskills install` installs everything listed in `musyskills.json`. If the file was written by another musyskills version, it stops and prints the exact `npx musyskills@<version> install` command.
+- CLI: `musyskills verify` checks that every skill in `musyskills.json` is installed, current, and not edited, and exits with 1 otherwise, for CI.
+- CLI: `musyskills diff <skill>` shows how an installed skill differs from the copy in this version.
+- CLI: `--pack <category>` with `add` or `list` covers every skill in a category.
+- Skills: every skill reads a `SKILL.local.md` file next to it first, so a team can add project rules without editing the skill.
+- Website docs: sharing skills with a team, committing them or installing from `musyskills.json`, checking them in CI, `SKILL.local.md`, `diff`, and packs.
 
 ### Changed
 - CLI: `list` shows each skill's category.
+- CLI: `SKILL.local.md` never counts as an edit, is kept when a skill is updated or reinstalled with `--force`, and a skill that has one is only removed with `--force`. A folder that holds only `SKILL.local.md` counts as not installed.
+- CLI: `update` in a project also moves the version in `musyskills.json`.
+- CLI: a skill skipped because it was edited now points to `musyskills diff <name>`.
 - The repository validator now uses the same skill checks as `musyskills lint`.
 
 ## [v2.1.0] - 2026-11-02

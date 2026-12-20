@@ -209,7 +209,7 @@ export async function main(
       const chosen = skills.filter((s) => s.name in config.skills);
       const detected = detectTools(ctx);
       const tools = config.tools.length ? validateTools(config.tools) : detected.length ? detected : ['claude'];
-      const LABELS = { missing: 'missing', outdated: 'outdated', modified: 'edited after install', foreign: 'not installed by musyskills' };
+      const LABELS = { missing: 'is missing', outdated: 'is outdated', modified: 'was edited after install', foreign: 'was not installed by musyskills' };
       const problems = [];
       const dirs = await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'all' });
       for (const dir of dirs) {
@@ -218,7 +218,7 @@ export async function main(
           const state = skillState(dir.path, s, manifest);
           if (state === 'current') continue;
           problems.push({ name: s.name, state });
-          log(`${dir.path}: ${s.name} is ${LABELS[state]}`);
+          log(`${dir.path}: ${s.name} ${LABELS[state]}`);
         }
       }
       if (problems.length) {

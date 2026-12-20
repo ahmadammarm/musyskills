@@ -520,6 +520,7 @@ test('verify fails on an edited skill and suggests diff', async () => {
   await run('add', 'pr-draft');
   appendFileSync(skillFile(claudeDir(), 'pr-draft'), '\nedit\n');
   await assert.rejects(run('verify'), /musyskills diff pr-draft/);
+  assert.ok(out.some((l) => l.includes('pr-draft was edited after install')), out.join('\n'));
 });
 
 test('verify ignores SKILL.local.md', async () => {
