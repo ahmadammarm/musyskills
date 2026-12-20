@@ -561,3 +561,29 @@ test('the edited-skill skip message points to diff', async () => {
   await run('add', 'pr-draft');
   assert.ok(out.some((l) => l.includes('skipped pr-draft') && l.includes('musyskills diff pr-draft')), out.join('\n'));
 });
+
+// --- Packs --------------------------------------------------------------------
+
+test('add --pack development installs every development skill', async () => {
+  await run('add', '--pack', 'development');
+  const expected = listSkills().filter((s) => s.category === 'development').map((s) => s.name).sort();
+  assert.deepEqual(Object.keys(manifest(claudeDir()).skills).sort(), expected);
+});
+
+test('list --pack development shows only that category', async () => {
+  await run('list', '--pack', 'development');
+  const expected = listSkills().filter((s) => s.category === 'development');
+  assert.equal(out.length, expected.length);
+  assert.ok(out.every((l) => l.includes('development')));
+});
+
+test('--pack with an unknown name is a usage error', async () => {
+  await assert.rejects(run('add', '--pack', 'sales'), (e) => e instanceof UsageError && /Unknown pack "sales"/.test(e.message));
+  await assert.rejects(run('list', '--pack', 'sales'), UsageError);
+});
+
+test('an empty pack says so', async () => {
+  await assert.rejects(run('add', '--pack', 'marketing'), /No skills in the marketing pack yet/);
+  await run('list', '--pack', 'marketing');
+  assert.ok(out.includes('No skills in the marketing pack yet.'));
+});

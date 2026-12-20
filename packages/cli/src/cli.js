@@ -35,6 +35,8 @@ Options:
                         work for ~/.claude-work (repeatable). Without it, an
                         interactive terminal asks; otherwise ~/.claude is used.
   -a, --all             With add: install every skill
+      --pack <name>     With add or list: every skill in a category
+                        (development, marketing, product, support)
       --known <dir>     With lint: a folder of other skills that slash commands may name
       --category <c>    With new: development, marketing, product, or support
       --reference       With new: also create REFERENCE.md
@@ -86,6 +88,7 @@ export async function main(
         category: { type: 'string' },
         reference: { type: 'boolean' },
         save: { type: 'boolean', default: true },
+        pack: { type: 'string', multiple: true },
       },
     });
   } catch (e) {
@@ -104,12 +107,28 @@ export async function main(
 
   switch (command) {
     case 'list': {
+      const packs = parsePacks(opts.pack);
+      if (packs) {
+        const inPacks = skills.filter((s) => packs.includes(s.category));
+        if (inPacks.length === 0) return log(`No skills in the ${packs.join(', ')} pack yet.`);
+        const w = Math.max(...inPacks.map((s) => s.name.length));
+        for (const s of displayOrder(inPacks)) log(`${s.name.padEnd(w)}  ${s.category.padEnd(11)}  ${firstSentence(s.description)}`);
+        return;
+      }
       const width = Math.max(...skills.map((s) => s.name.length));
       for (const s of displayOrder(skills)) log(`${s.name.padEnd(width)}  ${(s.category || '-').padEnd(11)}  ${firstSentence(s.description)}`);
       return;
     }
     case 'add': {
-      const chosen = opts.all ? skills : args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
+      const packs = parsePacks(opts.pack);
+      let chosen;
+      if (opts.all) chosen = skills;
+      else if (packs) {
+        const fromPacks = skills.filter((s) => packs.includes(s.category));
+        if (fromPacks.length === 0) throw new UsageError(`No skills in the ${packs.join(', ')} pack yet.`);
+        const named = new Set(pickSkills(skills, args).map((s) => s.name));
+        chosen = skills.filter((s) => named.has(s.name) || packs.includes(s.category));
+      } else chosen = args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
       if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
       const saving = !ctx.global && opts.save;
       const config = saving ? (readConfig(cwd) ?? { version: pkg.version, tools: [], skills: {} }) : null;
@@ -402,6 +421,16 @@ function pickSkills(skills, names) {
   const unknown = names.filter((n) => !byName.has(n));
   if (unknown.length) throw new UsageError(`Unknown skill: ${unknown.join(', ')}. Run "musyskills list" to see them.`);
   return [...new Set(names)].map((n) => byName.get(n));
+}
+
+/** --pack values as category names, or null when the flag is not used. */
+function parsePacks(values) {
+  if (!values) return null;
+  const list = [...new Set(values.flatMap((v) => v.split(',')).map((v) => v.trim().toLowerCase()).filter(Boolean))];
+  for (const p of list) {
+    if (!CATEGORIES.includes(p)) throw new UsageError(`Unknown pack "${p}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  return list;
 }
 
 function validateTools(tools) {
