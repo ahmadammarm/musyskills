@@ -500,3 +500,36 @@ test('install with empty tools falls back to detection', async () => {
   await run('install');
   assert.ok(existsSync(skillFile(join(cwd, '.cursor', 'skills'), 'pr-draft')));
 });
+
+test('verify passes when the project matches its config', async () => {
+  await run('add', 'pr-draft');
+  out = [];
+  await run('verify');
+  assert.ok(out.some((l) => /OK: 1 skill match/.test(l)), out.join('\n'));
+});
+
+test('verify fails on a missing skill', async () => {
+  await run('add', 'pr-draft');
+  writeConfigFile({ ...readConfigFile(), skills: { 'pr-draft': {}, release: {} } });
+  out = [];
+  await assert.rejects(run('verify'), /1 problem/);
+  assert.ok(out.some((l) => l.includes('release is missing')), out.join('\n'));
+});
+
+test('verify fails on an edited skill and suggests diff', async () => {
+  await run('add', 'pr-draft');
+  appendFileSync(skillFile(claudeDir(), 'pr-draft'), '\nedit\n');
+  await assert.rejects(run('verify'), /musyskills diff pr-draft/);
+});
+
+test('verify ignores SKILL.local.md', async () => {
+  await run('add', 'pr-draft');
+  writeFileSync(localFile(), 'rules\n');
+  await run('verify');
+});
+
+test('verify refuses a different version', async () => {
+  await run('add', 'pr-draft');
+  writeConfigFile({ ...readConfigFile(), version: '1.0.0' });
+  await assert.rejects(run('verify'), /Run: npx musyskills@1\.0\.0 verify/);
+});

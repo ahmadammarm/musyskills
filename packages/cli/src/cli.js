@@ -20,6 +20,7 @@ Usage:
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
   musyskills install                   Install the skills and tools listed in musyskills.json
+  musyskills verify                    Check that installed skills match musyskills.json (for CI)
   musyskills doctor                    Show where skills are installed and their state
   musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
@@ -179,6 +180,33 @@ export async function main(
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'ask' })) {
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
+      return;
+    }
+    case 'verify': {
+      if (ctx.global) throw new UsageError("verify works on a project's musyskills.json; run it without --global.");
+      const config = loadProjectConfig(cwd, 'verify', skills);
+      const chosen = skills.filter((s) => s.name in config.skills);
+      const detected = detectTools(ctx);
+      const tools = config.tools.length ? validateTools(config.tools) : detected.length ? detected : ['claude'];
+      const LABELS = { missing: 'missing', outdated: 'outdated', modified: 'edited after install', foreign: 'not installed by musyskills' };
+      const problems = [];
+      const dirs = await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'all' });
+      for (const dir of dirs) {
+        const manifest = readManifest(dir.path);
+        for (const s of chosen) {
+          const state = skillState(dir.path, s, manifest);
+          if (state === 'current') continue;
+          problems.push({ name: s.name, state });
+          log(`${dir.path}: ${s.name} is ${LABELS[state]}`);
+        }
+      }
+      if (problems.length) {
+        const first = problems[0];
+        const hint = first.state === 'modified' ? `musyskills diff ${first.name}` : 'npx musyskills install';
+        throw new Error(`${problems.length} problem${problems.length === 1 ? '' : 's'} found. Run: ${hint}`);
+      }
+      const n = chosen.length;
+      log(`OK: ${n} ${n === 1 ? 'skill matches' : 'skills match'} ${CONFIG} in ${dirs.length} folder${dirs.length === 1 ? '' : 's'}.`);
       return;
     }
     case 'new':
