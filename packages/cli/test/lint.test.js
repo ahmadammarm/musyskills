@@ -84,13 +84,22 @@ test('missing section is reported', () => {
   assert.ok(messages(lint({ 'SKILL.md': text })).includes('missing section "## Rules"'));
 });
 
-test('unknown slash command in a supporting file is reported against that file', () => {
+test('unknown slash command in SKILL.md is reported', () => {
+  const text = valid('demo', { extra: '2. Then run `/nope`.\n' });
+  assert.ok(messages(lint({ 'SKILL.md': text })).some((m) => /\/nope/.test(m)));
+});
+
+test('reference files may quote URL paths and HTTP headers', () => {
   const files = {
     'SKILL.md': valid('demo', { extra: '2. Read `REFERENCE.md`.\n' }),
-    'REFERENCE.md': '# demo reference\n\nRun `/nope`.\n\n## Sources\n',
+    'REFERENCE.md': '# demo reference\n\nCheck the User-Agent header and that `/admin` and `/tmp` are protected.\n\n## Sources\n',
   };
-  const problems = lint(files);
-  assert.ok(problems.some((p) => p.file === 'REFERENCE.md' && /\/nope/.test(p.message)));
+  assert.deepEqual(lint(files), []);
+});
+
+test('a User-Agent header in SKILL.md is not an agent reference', () => {
+  const text = valid('demo', { extra: '2. Log the user-agent header.\n' });
+  assert.deepEqual(lint({ 'SKILL.md': text }), []);
 });
 
 test('agent references are reported', () => {

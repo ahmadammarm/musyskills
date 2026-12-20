@@ -117,13 +117,16 @@ export function lintSkill({ name, files }, { knownSkills = new Set() } = {}) {
     fail('REFERENCE.md', 'missing section "## Sources"');
   }
 
+  // Slash commands written as `/name` in SKILL.md must name a real skill.
+  // Reference files are not checked: they quote URL paths such as `/tmp`.
+  for (const [, cmd] of skill.matchAll(/`\/([a-z][a-z0-9-]*)`/g)) {
+    if (!knownSkills.has(cmd) && cmd !== name) fail('SKILL.md', `slash command \`/${cmd}\` does not match any skill folder`);
+  }
+  // Skills ship without agents, so a skill must not depend on one. The
+  // User-Agent HTTP header is not an agent.
   for (const [path, text] of Object.entries(docs)) {
-    // Slash commands written as `/name` must name a real skill.
-    for (const [, cmd] of text.matchAll(/`\/([a-z][a-z0-9-]*)`/g)) {
-      if (!knownSkills.has(cmd) && cmd !== name) fail(path, `slash command \`/${cmd}\` does not match any skill folder`);
-    }
-    // Skills ship without agents, so a skill must not depend on one.
     for (const [ref] of text.matchAll(/\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-agent\b/gi)) {
+      if (ref.toLowerCase() === 'user-agent') continue;
       fail(path, `references "${ref}", but skills must not depend on agents`);
     }
   }
