@@ -20,6 +20,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [dependency-upgrade](https://ahmadammarm.github.io/musyskills/skills/dependency-upgrade/) | Upgrade dependencies in safe groups, reading breaking changes and testing each step |
 | [explain-changes](https://ahmadammarm.github.io/musyskills/skills/explain-changes/) | Summarize and explain the current diff in plain language |
+| [onboarding-guide](https://ahmadammarm.github.io/musyskills/skills/onboarding-guide/) | Explore a codebase and write ONBOARDING.md for new contributors |
 | [pr-draft](https://ahmadammarm.github.io/musyskills/skills/pr-draft/) | Draft or update a pull request title and description |
 | [prd-generator](https://ahmadammarm.github.io/musyskills/skills/prd-generator/) | Interview the user and save a structured Product Requirements Document |
 | [project-explanation](https://ahmadammarm.github.io/musyskills/skills/project-explanation/) | Explore and explain a codebase |
