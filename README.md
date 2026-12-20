@@ -24,6 +24,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [push-to-origin](https://ahmadammarm.github.io/musyskills/skills/push-to-origin/) | Commit and push with mandatory confirmation and safety checks |
 | [release](https://ahmadammarm.github.io/musyskills/skills/release/) | Cut a versioned release from the changelog, with tag and release notes |
 | [security-check](https://ahmadammarm.github.io/musyskills/skills/security-check/) | Read-only security review of changes or the whole repo, with verified findings |
+| [write-tests](https://ahmadammarm.github.io/musyskills/skills/write-tests/) | Write tests for your changes with the project's own framework and conventions |
 
 Each link opens the skill's page on the website, generated from its `SKILL.md`. The source of every skill is in [`skills/`](skills/).
 

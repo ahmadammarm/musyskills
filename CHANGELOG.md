@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website docs: sharing skills with a team, committing them or installing from `musyskills.json`, checking them in CI, `SKILL.local.md`, `diff`, and packs.
 - Skills: `security-check` runs a read-only security review of the current changes or the whole repository: secrets, vulnerable dependencies, the OWASP Top 10 2025, insecure defaults, and prompt injection in agent instruction files. Every finding is verified before it is reported, and secrets are masked. Checklists and sources are in its `REFERENCE.md`.
 - Skills: `debug-investigate` reproduces a bug, gathers evidence, and proves the root cause one hypothesis at a time before any code changes, then fixes it with a regression test only after the user confirms.
+- Skills: `write-tests` writes tests for the current changes or a named target with the project's own framework, locations, and helpers, one behavior per test, and runs them and the suite.
 
 ### Changed
 - CLI: `list` shows each skill's category.
