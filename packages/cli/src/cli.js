@@ -1,11 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findProfiles } from './targets.js';
-import { listSkills } from './skills.js';
+import { listSkills, readSkillFiles } from './skills.js';
+import { lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
@@ -18,6 +19,7 @@ Usage:
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
   musyskills doctor                    Show where skills are installed and their state
+  musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
 
 Options:
   -t, --tool <name>     claude, codex, cursor, antigravity (repeatable).
@@ -27,6 +29,7 @@ Options:
                         work for ~/.claude-work (repeatable). Without it, an
                         interactive terminal asks; otherwise ~/.claude is used.
   -a, --all             With add: install every skill
+      --known <dir>     With lint: a folder of other skills that slash commands may name
   -f, --force           Overwrite or remove skills you edited or did not install
                         with musyskills
   -h, --help            Show this help
@@ -68,6 +71,7 @@ export async function main(
         force: { type: 'boolean', short: 'f' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
+        known: { type: 'string', multiple: true },
       },
     });
   } catch (e) {
@@ -140,12 +144,50 @@ export async function main(
       }
       return;
     }
+    case 'lint':
+      return lintCommand(args, opts.known, { cwd, log, bundled: skills });
     default:
       throw new UsageError(`Unknown command "${command}". Run "musyskills --help".`);
   }
 }
 
 export class UsageError extends Error {}
+
+const hasSkill = (dir) => existsSync(join(dir, 'SKILL.md'));
+const subfolders = (dir) =>
+  existsSync(dir) && statSync(dir).isDirectory()
+    ? readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory()).sort().map((d) => join(dir, d))
+    : [];
+
+/** Skill folders to lint: a path that is a skill, or the skill folders right below it. */
+function findSkillDirs(path) {
+  if (hasSkill(path)) return [path];
+  return subfolders(path).filter(hasSkill);
+}
+
+function lintCommand(paths, known = [], { cwd, log, bundled }) {
+  const dirs = [];
+  for (const p of paths.length ? paths : ['.']) {
+    const found = findSkillDirs(resolve(cwd, p));
+    if (found.length === 0) throw new UsageError(`No SKILL.md found in ${p}.`);
+    dirs.push(...found);
+  }
+  const knownSkills = new Set([
+    ...dirs.map((d) => basename(d)),
+    ...bundled.map((s) => s.name),
+    ...known.flatMap((k) => subfolders(resolve(cwd, k)).map((d) => basename(d))),
+  ]);
+  let problems = 0;
+  for (const dir of dirs) {
+    const name = basename(dir);
+    for (const p of lintSkill({ name, files: readSkillFiles(dir) }, { knownSkills })) {
+      problems++;
+      log(`${name}/${p.file}: ${p.message}`);
+    }
+  }
+  if (problems) throw new Error(`${problems} problem${problems === 1 ? '' : 's'} found.`);
+  log(`OK: ${dirs.length} skill${dirs.length === 1 ? '' : 's'} checked.`);
+}
 
 /** A question-asker over the terminal, or null when there is no terminal. */
 function makeAsk(stdin) {

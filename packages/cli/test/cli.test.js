@@ -210,3 +210,74 @@ test('bin prints help and exits 2 on usage errors', () => {
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /Unknown skill/);
 });
+
+// --- Authoring: lint and new -------------------------------------------------
+
+const validSkill = (name, extra = '') => `---
+name: ${name}
+description: A demo skill used in tests.
+argument-hint: <anything>
+metadata:
+  category: development
+---
+
+# ${name}
+
+## Purpose
+
+Demo.
+
+## Trigger
+
+- Runs the slash command \`/${name}\`.
+
+## Pre-flight Checks
+
+1. Check things.
+${extra}
+## Workflow
+
+Do things.
+
+## Rules
+
+- Never break things.
+
+## Output Format
+
+A report.
+`;
+const writeSkill = (dir, name, text = validSkill(name)) => {
+  mkdirSync(join(dir, name), { recursive: true });
+  writeFileSync(join(dir, name, 'SKILL.md'), text);
+};
+
+test('lint passes a valid skill folder', async () => {
+  writeSkill(cwd, 'demo');
+  await run('lint', 'demo');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('lint checks every skill folder below a path', async () => {
+  writeSkill(join(cwd, 'skills'), 'one');
+  writeSkill(join(cwd, 'skills'), 'two');
+  await run('lint', 'skills');
+  assert.ok(out.includes('OK: 2 skills checked.'), out.join('\n'));
+});
+
+test('lint reports problems and fails', async () => {
+  writeSkill(cwd, 'demo', validSkill('demo').replace('## Rules\n', ''));
+  await assert.rejects(run('lint', 'demo'), /1 problem/);
+  assert.ok(out.some((l) => l.includes('demo/SKILL.md: missing section "## Rules"')), out.join('\n'));
+});
+
+test('lint lets slash commands name bundled skills', async () => {
+  writeSkill(cwd, 'demo', validSkill('demo', '2. Then run `/pr-draft`.\n'));
+  await run('lint', 'demo');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('lint with no skills is a usage error', async () => {
+  mkdirSync(join(cwd, 'empty'));
+  await assert.rejects(run('lint', 'empty'), UsageError);
+});
