@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- CLI: `musyskills new <name>` starts a skill from the Musyskills template. `--category` sets its category and `--reference` also creates `REFERENCE.md`.
+- CLI: `musyskills lint [path...]` checks skills you wrote, one folder or a folder of them, with the same rules as this repository. `--known <dir>` adds other skills that slash commands may name.
+- CLI: `musyskills add` with no names in a terminal lists the skills by category and asks which to install, by number, range, name, category, or `all`.
+- Skills: every skill has a category (`development`, `marketing`, `product`, or `support`) in `metadata.category`.
+- Skills: a skill may keep checklists, tables, and sources in `REFERENCE.md` next to `SKILL.md`. New template in `templates/REFERENCE.md`.
+- Website docs: a "Write your own skill" section, the picker, and the new commands in the command reference.
+
+### Changed
+- CLI: `list` shows each skill's category.
+- The repository validator now uses the same skill checks as `musyskills lint`.
+
 ## [v2.1.0] - 2026-11-02
 
 ### Added
