@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFrontmatter } from './lint.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -13,16 +14,7 @@ export function bundledSkillsDir() {
   return join(here, '..', '..', '..', 'skills');
 }
 
-export function parseFrontmatter(text) {
-  const match = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
-  if (!match) return null;
-  const fields = {};
-  for (const line of match[1].split('\n')) {
-    const kv = line.match(/^([\w-]+):\s*(.*)$/);
-    if (kv) fields[kv[1]] = kv[2].trim();
-  }
-  return fields;
-}
+export { parseFrontmatter };
 
 export function listSkills(dir = bundledSkillsDir()) {
   return readdirSync(dir)
@@ -30,8 +22,18 @@ export function listSkills(dir = bundledSkillsDir()) {
     .sort()
     .map((name) => {
       const fm = parseFrontmatter(readFileSync(join(dir, name, 'SKILL.md'), 'utf8')) ?? {};
-      return { name, description: fm.description ?? '', path: join(dir, name) };
+      return {
+        name,
+        description: typeof fm.description === 'string' ? fm.description : '',
+        category: fm.metadata?.category ?? '',
+        path: join(dir, name),
+      };
     });
+}
+
+/** Every file in a skill folder as { 'relative/path': text }, with / separators. */
+export function readSkillFiles(dir) {
+  return Object.fromEntries(walk(dir).map((file) => [relative(dir, file).split('\\').join('/'), readFileSync(file, 'utf8')]));
 }
 
 function walk(dir) {
