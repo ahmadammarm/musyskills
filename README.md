@@ -15,6 +15,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | Skill | What it does |
 |---|---|
 | [apply-review-feedback](https://ahmadammarm.github.io/musyskills/skills/apply-review-feedback/) | Implement code review comments from a PR or diff |
+| [changelog-entry](https://ahmadammarm.github.io/musyskills/skills/changelog-entry/) | Add entries for your changes under [Unreleased] in the changelog |
 | [code-changes-review](https://ahmadammarm.github.io/musyskills/skills/code-changes-review/) | Review uncommitted or staged code before merging |
 | [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [dependency-upgrade](https://ahmadammarm.github.io/musyskills/skills/dependency-upgrade/) | Upgrade dependencies in safe groups, reading breaking changes and testing each step |
