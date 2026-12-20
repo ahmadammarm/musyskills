@@ -16,6 +16,13 @@ export function bundledSkillsDir() {
 
 export { parseFrontmatter };
 
+/** Skill templates: bundled next to src/ when published, else the repository's templates/. */
+export function templatesDir() {
+  const bundled = join(here, '..', 'templates');
+  if (existsSync(bundled)) return bundled;
+  return join(here, '..', '..', '..', 'templates');
+}
+
 export function listSkills(dir = bundledSkillsDir()) {
   return readdirSync(dir)
     .filter((name) => existsSync(join(dir, name, 'SKILL.md')))

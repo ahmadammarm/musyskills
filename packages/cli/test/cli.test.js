@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -280,4 +280,39 @@ test('lint lets slash commands name bundled skills', async () => {
 test('lint with no skills is a usage error', async () => {
   mkdirSync(join(cwd, 'empty'));
   await assert.rejects(run('lint', 'empty'), UsageError);
+});
+
+test('new scaffolds a skill that passes lint', async () => {
+  await run('new', 'my-skill');
+  const text = readFileSync(join(cwd, 'my-skill', 'SKILL.md'), 'utf8');
+  assert.match(text, /^name: my-skill$/m);
+  assert.match(text, /^  category: development$/m);
+  out = [];
+  await run('lint', 'my-skill');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('new --reference --category marketing also passes lint', async () => {
+  await run('new', 'launch-post', '--reference', '--category', 'marketing');
+  const text = readFileSync(join(cwd, 'launch-post', 'SKILL.md'), 'utf8');
+  assert.ok(existsSync(join(cwd, 'launch-post', 'REFERENCE.md')));
+  assert.match(text, /`REFERENCE\.md`/);
+  assert.match(text, /^  category: marketing$/m);
+  out = [];
+  await run('lint', 'launch-post');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('new refuses bad names and existing folders', async () => {
+  for (const name of ['My Skill', '../x', 'a--b']) {
+    await assert.rejects(run('new', name), UsageError, name);
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+  await run('new', 'dup');
+  await assert.rejects(run('new', 'dup'), UsageError);
+});
+
+test('new rejects an unknown category', async () => {
+  await assert.rejects(run('new', 'x', '--category', 'sales'), (e) => e instanceof UsageError && /development, marketing, product, support/.test(e.message));
+  assert.deepEqual(readdirSync(cwd), []);
 });

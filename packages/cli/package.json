@@ -9,7 +9,8 @@
   "files": [
     "bin",
     "src",
-    "skills"
+    "skills",
+    "templates"
   ],
   "scripts": {
     "prepack": "node scripts/bundle.mjs",

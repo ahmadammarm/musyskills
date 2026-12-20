@@ -1,12 +1,12 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findProfiles } from './targets.js';
-import { listSkills, readSkillFiles } from './skills.js';
-import { lintSkill } from './lint.js';
+import { listSkills, readSkillFiles, templatesDir } from './skills.js';
+import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
@@ -19,6 +19,7 @@ Usage:
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
   musyskills doctor                    Show where skills are installed and their state
+  musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
 
 Options:
@@ -30,6 +31,8 @@ Options:
                         interactive terminal asks; otherwise ~/.claude is used.
   -a, --all             With add: install every skill
       --known <dir>     With lint: a folder of other skills that slash commands may name
+      --category <c>    With new: development, marketing, product, or support
+      --reference       With new: also create REFERENCE.md
   -f, --force           Overwrite or remove skills you edited or did not install
                         with musyskills
   -h, --help            Show this help
@@ -72,6 +75,8 @@ export async function main(
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
         known: { type: 'string', multiple: true },
+        category: { type: 'string' },
+        reference: { type: 'boolean' },
       },
     });
   } catch (e) {
@@ -144,6 +149,8 @@ export async function main(
       }
       return;
     }
+    case 'new':
+      return newCommand(args, opts, { cwd, log });
     case 'lint':
       return lintCommand(args, opts.known, { cwd, log, bundled: skills });
     default:
@@ -152,6 +159,33 @@ export async function main(
 }
 
 export class UsageError extends Error {}
+
+function newCommand(args, { category = 'development', reference = false }, { cwd, log }) {
+  const [name, ...rest] = args;
+  if (!name || rest.length) throw new UsageError('Give one skill name, for example: musyskills new release-notes');
+  if (!NAME_PATTERN.test(name) || name.length > MAX_NAME_LENGTH) {
+    throw new UsageError(`"${name}" is not a valid skill name. Use lowercase letters, digits, and single hyphens, for example release-notes.`);
+  }
+  if (!CATEGORIES.includes(category)) {
+    throw new UsageError(`Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  const dir = join(cwd, name);
+  if (existsSync(dir)) throw new UsageError(`${name} already exists. Choose another name or remove the folder.`);
+
+  const fill = (file) => readFileSync(join(templatesDir(), file), 'utf8').replace(/\r\n/g, '\n').replaceAll('skill-name', name);
+  let skill = fill('SKILL.md').replace(/^( +category: )development$/m, `$1${category}`);
+  if (reference) {
+    skill = skill.replace(/^(2\. .*)$/m, "$1\n3. Read `REFERENCE.md` in this skill's folder before starting the Workflow.");
+  }
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'SKILL.md'), skill);
+  log(`Created ${name}/SKILL.md`);
+  if (reference) {
+    writeFileSync(join(dir, 'REFERENCE.md'), fill('REFERENCE.md'));
+    log(`Created ${name}/REFERENCE.md`);
+  }
+  log(`Next: edit SKILL.md, then run \`musyskills lint ${name}\`.`);
+}
 
 const hasSkill = (dir) => existsSync(join(dir, 'SKILL.md'));
 const subfolders = (dir) =>
