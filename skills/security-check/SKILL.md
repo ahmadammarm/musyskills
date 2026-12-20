@@ -25,14 +25,16 @@ If a `SKILL.local.md` file exists in this skill's folder, read it first. Its pro
 
 Before reviewing anything, perform the following in order:
 
-1. Run `git status` and `git branch --show-current`. Find the base branch: the upstream's base, otherwise `main`, `master`, or `develop`, whichever exists.
-2. Decide the scope from the argument:
+1. If the user asks a general security question ("is bcrypt still fine?", "how should I store tokens?") rather than for a review, answer it directly and offer to run this review. Continue only when a review is wanted.
+2. Run `git status` and `git branch --show-current`. Find the base branch: the upstream's base, otherwise `main`, `master`, or `develop`, whichever exists.
+3. Decide the scope from the argument:
    - No argument or `diff`: the changes on this branch against the base, plus staged and unstaged changes (`git diff <base>...HEAD`, `git diff --cached`, `git diff`).
    - `repo`: every tracked file (`git ls-files`).
    - A path: the files under that path.
-3. If the scope is empty, stop and tell the user there is nothing to review.
-4. Detect the stack: languages, package manifests and lockfiles, frameworks, and deployment config (Dockerfiles, CI workflows, infrastructure files).
-5. Read `REFERENCE.md` in this skill's folder. It holds the checklists, secret patterns, audit commands, and severity rubric this workflow uses.
+4. If the scope is empty, stop and tell the user there is nothing to review.
+5. Detect the stack: languages, package manifests and lockfiles, frameworks, and deployment config (Dockerfiles, CI workflows, infrastructure files).
+6. Read `REFERENCE.md` in this skill's folder. It holds the checklists, secret patterns, audit commands, and severity rubric this workflow uses.
+7. If `SKILL.local.md` lists areas to focus on or to skip, apply them, but still report a Critical or High finding found in a skipped area.
 
 ## Workflow
 
@@ -40,6 +42,7 @@ Before reviewing anything, perform the following in order:
 - Sort the files in scope into the high, medium, and low tiers from the risk table in `REFERENCE.md`.
 - Review high-tier files line by line, medium-tier files by their changed functions, and low-tier files only for secrets.
 - If the diff removes validation, access checks, or security-related code, treat that file as high tier and read the removed lines as carefully as the added ones.
+- Within a tier, start with the entry points that accept the least trusted input (public, unauthenticated routes first), then the ones that guard the most valuable data or actions.
 
 ### Step 2: Secrets
 - Search the scope with the secret patterns in `REFERENCE.md`.
@@ -52,9 +55,11 @@ Before reviewing anything, perform the following in order:
 - If a tool is missing, do not install it. Record it under coverage gaps.
 - In `diff` scope, report only advisories for dependencies the change adds or upgrades, and mention the total for the rest in one line.
 
-### Step 4: Code review against the checklist
-- For each entry point in scope (request handlers, CLI arguments, message consumers, file and template rendering, database queries, shell and subprocess calls), follow untrusted input to where it is used.
-- Check each against the OWASP Top 10 2025 checklist in `REFERENCE.md`, with access control, injection, and input validation first.
+### Step 4: Code review in two directions
+- **Forward, from input to use.** For each entry point in scope (request handlers, CLI arguments, message consumers, file and template rendering, database queries, shell and subprocess calls), follow untrusted input to where it is used. Check each use against the OWASP Top 10 2025 checklist in `REFERENCE.md`, with access control, injection, and input validation first.
+- **Backward, from protected action to its controls.** For each action that changes data, moves money, grants access, or reads private data, list the controls it needs from the "Required controls" table in `REFERENCE.md`, then check that each one exists on every path to that action.
+- **Compare siblings.** Group handlers that do similar work (the routes of one resource, the jobs of one queue). A handler that lacks a control most of its siblings have is a strong candidate.
+- **Find every path to the same effect.** Look for aliases, older API versions, batch endpoints, background jobs, and internal calls that reach the same protected action, and check that each has the same controls.
 - Note the controls that already exist (middleware, framework escaping, parameterized query helpers), so later steps do not report a gap they cover.
 
 ### Step 5: Insecure defaults and sharp edges
@@ -69,10 +74,17 @@ Before reviewing anything, perform the following in order:
 
 ### Step 7: Verify every candidate
 - For each candidate, try to prove it wrong with the false-positive questions in `REFERENCE.md`: Is the code reachable in production? Does an attacker control the input? Does a control elsewhere already block it? Is the insecure value actually used?
-- Drop any candidate you cannot trace end to end, and count it as dropped with a one-line reason.
-- Assign severity and confidence with the rubric in `REFERENCE.md`. Do not raise severity for impact that needs several unproven steps.
+- Give each candidate one of three outcomes:
+  - **Confirmed**: the full path from input to impact is traced in code.
+  - **Needs validation**: it holds or fails on one fact you cannot check from the code (a deployment setting, a proxy rule, an upstream service). Record that fact and where the owner can check it. Give it no severity.
+  - **Dropped**: refuted, or not traceable at all. Count it with a one-line reason.
+- Assign severity and confidence to confirmed findings with the rubric in `REFERENCE.md`. Severity follows the impact you traced, not the worst case you can imagine.
 
-### Step 8: Report
+### Step 8: Look for variants and earlier fixes
+- For each confirmed finding, search the scope for the same pattern elsewhere (the same unsafe call, the same missing check on sibling handlers) and add the real variants.
+- In `repo` scope, list earlier security fixes (`git log --oneline -i --grep=security --grep=vuln --grep=CVE --grep=XSS --grep=inject`) and check whether each fix covered every path, or only the one that was reported.
+
+### Step 9: Report
 - Write the report in the Output Format below. Offer to fix specific findings, but make no change unless the user asks.
 
 ## Rules
@@ -84,11 +96,15 @@ Before reviewing anything, perform the following in order:
 - **Every finding has evidence.** No finding without `file:line`, a concrete scenario (who does what, and what happens), and a fix.
 - **No false assurance.** Never say the code is "secure." Say "no findings" for the stated scope, and list what was not covered.
 - **Stay in scope.** In `diff` scope, report problems in the changed code. Mention unrelated pre-existing problems in one line at most.
+- **Not reviewed is not "no findings".** Anything skipped for time, size, or tooling goes under coverage gaps, never under clean results.
+- **A missing extra layer is not a vulnerability.** Report defense-in-depth ideas as suggestions, separate from findings.
 
 ## Output Format
 
 1. **Scope and coverage**: the scope used, the number of files reviewed by tier, and the audit tools run. Under **Coverage gaps**, list each tool that was missing and each area not reviewed.
 2. **Findings**: a table with the columns ID, Severity (Critical, High, Medium, Low), Confidence (High or Medium), OWASP category, Location (`file:line`), Issue, Scenario, and Fix. Order it by severity. If there are none, write "No findings in this scope."
-3. **Configurable risks**: insecure-by-default settings that are safe only while the deployment sets a value, with the setting name and where it is set.
-4. **Dropped as false positives**: the count, and one line per dropped candidate saying why.
-5. **Next steps**: up to three concrete actions, starting with the most severe finding.
+3. **Needs validation**: candidates that depend on one fact outside the code, each with that fact and where the owner can check it. No severity.
+4. **Configurable risks**: insecure-by-default settings that are safe only while the deployment sets a value, with the setting name and where it is set.
+5. **Suggestions**: defense-in-depth ideas that are not vulnerabilities, at most five.
+6. **Dropped as false positives**: the count, and one line per dropped candidate saying why.
+7. **Next steps**: up to three concrete actions, starting with the most severe finding.

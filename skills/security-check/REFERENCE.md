@@ -75,6 +75,30 @@ What to look for in code for each category, as a starting point rather than a co
 - Error responses that leak internals (queries, paths, stack traces, secrets).
 - Resource exhaustion on unexpected input (unbounded reads, recursion, regular expressions with catastrophic backtracking).
 
+## Required controls
+
+Use this table for the backward pass: start from a protected action and check that every control it needs exists on every path to it.
+
+| Action | Controls it needs |
+|---|---|
+| Read private data | Authentication; an ownership or tenant check on the exact record; no extra fields in the response |
+| Change or delete data | Authentication; authorization for this record; input validation; CSRF protection for cookie-based sessions; an audit log for sensitive data |
+| Grant access (invite, role change, API key creation) | Authorization by a higher role; no self-escalation; an audit log; notification of the affected user where it matters |
+| Account recovery (password reset, email change) | Single-use, expiring, unguessable tokens; rate limiting; re-authentication for email or password changes |
+| Payments and value transfer | Server-side amounts and prices; idempotency keys; checks that the caller owns the source account |
+| File upload and download | Type and size limits; storage outside the web root or behind authorization; generated names, never raw user paths |
+| Outbound requests to a URL from input | An allow-list of hosts; blocking of internal addresses and redirects into them |
+| Expensive operations (search, export, AI calls, email sending) | Rate limits or quotas per user; size limits on input |
+
+## Mismatched forms
+
+A check and the code that acts on its decision sometimes read the same value in different forms, so they disagree about what was approved. Look for:
+
+- A path checked before URL decoding or normalization and used after it (or the other way round), such as `/admin` versus `/%61dmin` or `/a/../admin`.
+- Case differences: an allow-list compared case-sensitively while the router matches case-insensitively.
+- A host, email address, or file name checked in one form and used in a normalized or Unicode-folded form.
+- A proxy or gateway that decides on one header while the application reads another (`Host` versus `X-Forwarded-Host`).
+
 ## Secret patterns
 
 Use these shapes to search. Treat hits in test fixtures, examples, and documentation as findings only when the value looks real. When reporting, show only the first 4 characters and `…`.
@@ -195,4 +219,5 @@ Everything above is written in our own words. Share-alike sources contribute ide
 | OWASP Cheat Sheet Series | https://cheatsheetseries.owasp.org/ | CC BY-SA 4.0 | Ideas for injection, authentication, and secrets guidance; no text used |
 | OWASP Agentic Skills Top 10 (draft) | https://owasp.github.io/www-project-agentic-skills-top-10/ | CC BY-SA 4.0 | Risk names for agent instruction files; no text used |
 | Trail of Bits skills: insecure-defaults, sharp-edges, differential-review, fp-check | https://github.com/trailofbits/skills | CC BY-SA 4.0 | Ideas: insecure-default and sharp-edge categories, risk-tiered depth, configurable versus unconditional findings, refute-first verification; no text used |
+| Cloudflare security-audit-skill | https://github.com/cloudflare/security-audit-skill | MIT | Ideas: forward and backward review per entry point, required controls per protected action, sibling comparison, every path to the same effect, mismatched forms, the needs-validation outcome, severity bounded by traced impact, variant and fix-history passes, "not reviewed" kept apart from "no findings" |
 | Cloudflare skills: workers-best-practices | https://github.com/cloudflare/skills | Apache-2.0 | Idea of a checklist pairing each problem with its consequence and fix |
