@@ -355,3 +355,64 @@ test('list shows the category', async () => {
   await run('list');
   assert.ok(out.some((l) => l.startsWith('pr-draft') && l.includes('development')), out.join('\n'));
 });
+
+// --- SKILL.local.md project rules ---------------------------------------------
+
+const claudeDir = () => join(cwd, '.claude', 'skills');
+const localFile = (name = 'pr-draft') => join(claudeDir(), name, 'SKILL.local.md');
+/** Makes an installed skill look like an older, untouched install. */
+const makeOutdated = async (name) => {
+  const { hashDir } = await import('../src/skills.js');
+  writeFileSync(skillFile(claudeDir(), name), 'old version');
+  const m = manifest(claudeDir());
+  m.skills[name].hash = hashDir(join(claudeDir(), name));
+  writeFileSync(join(claudeDir(), '.musyskills.json'), JSON.stringify(m));
+};
+
+test('SKILL.local.md does not mark a skill modified', async () => {
+  await run('add', 'pr-draft');
+  writeFileSync(localFile(), 'Use our PR template.\n');
+  out = [];
+  await run('doctor');
+  assert.ok(out.some((l) => l.includes('pr-draft: current')), out.join('\n'));
+});
+
+test('SKILL.local.md survives an update', async () => {
+  await run('add', 'pr-draft');
+  await makeOutdated('pr-draft');
+  writeFileSync(localFile(), 'Use our PR template.\n');
+  out = [];
+  await run('update');
+  assert.ok(out.some((l) => l.includes('updated pr-draft')), out.join('\n'));
+  assert.notEqual(readFileSync(skillFile(claudeDir(), 'pr-draft'), 'utf8'), 'old version');
+  assert.equal(readFileSync(localFile(), 'utf8'), 'Use our PR template.\n');
+});
+
+test('SKILL.local.md survives add --force on an edited skill', async () => {
+  await run('add', 'pr-draft');
+  writeFileSync(localFile(), 'Use our PR template.\n');
+  appendFileSync(skillFile(claudeDir(), 'pr-draft'), '\nmy edit\n');
+  await run('add', 'pr-draft', '--force');
+  assert.doesNotMatch(readFileSync(skillFile(claudeDir(), 'pr-draft'), 'utf8'), /my edit/);
+  assert.equal(readFileSync(localFile(), 'utf8'), 'Use our PR template.\n');
+});
+
+test('remove keeps a skill that has SKILL.local.md unless --force', async () => {
+  await run('add', 'pr-draft');
+  writeFileSync(localFile(), 'rules\n');
+  out = [];
+  await run('remove', 'pr-draft');
+  assert.ok(existsSync(localFile()));
+  assert.ok(out.some((l) => l.includes('skipped pr-draft: has SKILL.local.md')), out.join('\n'));
+  await run('remove', 'pr-draft', '--force');
+  assert.ok(!existsSync(join(claudeDir(), 'pr-draft')));
+});
+
+test('a folder with only SKILL.local.md counts as missing', async () => {
+  mkdirSync(join(claudeDir(), 'pr-draft'), { recursive: true });
+  writeFileSync(localFile(), 'team rules\n');
+  await run('add', 'pr-draft');
+  assert.ok(out.some((l) => l.includes('installed pr-draft')), out.join('\n'));
+  assert.ok(existsSync(skillFile(claudeDir(), 'pr-draft')));
+  assert.equal(readFileSync(localFile(), 'utf8'), 'team rules\n');
+});

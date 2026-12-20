@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hashDir } from './skills.js';
+import { LOCAL_FILE, hashDir } from './skills.js';
 
 export const MANIFEST = '.musyskills.json';
 
@@ -34,6 +34,8 @@ function writeManifest(dir, manifest) {
 export function skillState(dir, skill, manifest) {
   const dest = join(dir, skill.name);
   if (!existsSync(dest)) return 'missing';
+  // Only project rules, for example committed while skill folders are gitignored.
+  if (readdirSync(dest).every((f) => f === LOCAL_FILE)) return 'missing';
   const entry = manifest.skills[skill.name];
   if (!entry) return 'foreign';
   const onDisk = hashDir(dest);
@@ -57,8 +59,11 @@ export function installSkills(dir, skills, { version, force = false } = {}) {
       continue;
     }
     const dest = join(dir, skill.name);
+    const localPath = join(dest, LOCAL_FILE);
+    const local = existsSync(localPath) ? readFileSync(localPath) : null;
     rmSync(dest, { recursive: true, force: true });
     cpSync(skill.path, dest, { recursive: true });
+    if (local) writeFileSync(localPath, local);
     manifest.skills[skill.name] = { version, hash: hashDir(dest) };
     results.push({ name: skill.name, action: state === 'missing' ? 'installed' : 'updated' });
   }
@@ -80,6 +85,10 @@ export function removeSkills(dir, names, { force = false } = {}) {
     }
     if (existsSync(dest) && hashDir(dest) !== entry.hash && !force) {
       results.push({ name, action: 'skipped', reason: 'modified' });
+      continue;
+    }
+    if (existsSync(join(dest, LOCAL_FILE)) && !force) {
+      results.push({ name, action: 'skipped', reason: 'local' });
       continue;
     }
     rmSync(dest, { recursive: true, force: true });

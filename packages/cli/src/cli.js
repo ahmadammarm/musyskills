@@ -48,6 +48,7 @@ const REASONS = {
   foreign: 'exists but was not installed by musyskills (use --force to overwrite)',
   modified: 'was edited after install (use --force to overwrite)',
   missing: 'is not installed',
+  local: 'has SKILL.local.md with your project rules (use --force to delete it too)',
 };
 
 export async function main(
