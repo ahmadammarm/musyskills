@@ -131,7 +131,7 @@ Run a command only if the tool is already installed (check with `--version` firs
 | pnpm | `pnpm-lock.yaml` | `pnpm audit` |
 | Yarn 1 | `yarn.lock` with Yarn 1 | `yarn audit` |
 | Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | `yarn npm audit` |
-| Python | `requirements*.txt`, `pyproject.toml`, `poetry.lock`, `uv.lock` | `pip-audit` (or `pip-audit -r requirements.txt`) |
+| Python | `requirements*.txt`, `poetry.lock`, `uv.lock` | `pip-audit -r requirements.txt --no-deps --disable-pip` (needs fully pinned requirements; for `uv.lock` or `poetry.lock`, audit an exported requirements file instead, written to a temporary folder). Never run `pip-audit` without `--disable-pip`: it would install the packages and can run their build scripts. If no pinned file can be produced read-only, record a coverage gap |
 | Rust | `Cargo.lock` | `cargo audit` |
 | Go | `go.mod` | `govulncheck ./...` |
 | Ruby | `Gemfile.lock` | `bundle-audit check` |
@@ -171,7 +171,7 @@ Probe edge values: empty, zero, null, negative, very long, and the wrong type. D
 
 ## False-positive questions
 
-Ask these for every candidate before reporting it. A candidate that fails any of them is dropped.
+Ask these for every candidate before reporting it. A candidate that fails any of them is dropped, with two exceptions: one that fails only question 5 goes to Configurable risks, and one that fails only question 10 goes to Suggestions.
 
 1. Is the code reachable in production, or only in tests, examples, or dead code?
 2. Does untrusted input actually reach this point? Trace the data from its source.
@@ -214,7 +214,7 @@ Everything above is written in our own words. Share-alike sources contribute ide
 
 | Source | URL | License | How it is used |
 |---|---|---|---|
-| OWASP Top 10 2025 | https://top10.owasp.org/2025/ | CC BY 3.0 | Category names and IDs; checklist items are our own |
+| OWASP Top 10 2025 | https://top10.owasp.org/2025/ | CC BY 3.0 per the site footer; the GitHub repository's LICENSE file is CC BY-SA 4.0 | Category names and IDs; checklist items are our own |
 | OWASP ASVS 5.0.0 | https://asvs.owasp.org/ | CC BY-SA 4.0 | Ideas for what to verify; no text used |
 | OWASP Cheat Sheet Series | https://cheatsheetseries.owasp.org/ | CC BY-SA 4.0 | Ideas for injection, authentication, and secrets guidance; no text used |
 | OWASP Agentic Skills Top 10 (draft) | https://owasp.github.io/www-project-agentic-skills-top-10/ | CC BY-SA 4.0 | Risk names for agent instruction files; no text used |

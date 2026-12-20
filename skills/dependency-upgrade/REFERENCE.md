@@ -11,7 +11,7 @@ Use only the package manager the lockfile shows. Upgrade commands change the man
 | npm | `package-lock.json` | `npm outdated` | `npm install <pkg>@<version>` | Use `-D` / `--save-dev` for dev dependencies, as already declared |
 | pnpm | `pnpm-lock.yaml` | `pnpm outdated` | `pnpm add <pkg>@<version>` | In workspaces add `--filter <package>` |
 | Yarn 1 | `yarn.lock` | `yarn outdated` | `yarn upgrade <pkg>@<version>` | |
-| Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | `yarn upgrade-interactive` (review only) | `yarn up <pkg>@<version>` | |
+| Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | No built-in non-interactive list: compare each direct dependency with `yarn npm info <pkg> --fields version`. Leave `yarn upgrade-interactive` for the user; it is an interactive screen | `yarn up <pkg>@<version>` | |
 | Bun | `bun.lock` or `bun.lockb` | `bun outdated` | `bun add <pkg>@<version>` | |
 | pip with requirements | `requirements*.txt` | `pip list --outdated` | Edit the pinned version, then `pip install -r requirements.txt` | If `pip-compile` generates the file, edit the `.in` file and recompile |
 | uv | `uv.lock` | `uv tree --outdated` | `uv add <pkg>==<version>` or `uv lock --upgrade-package <pkg>` | |

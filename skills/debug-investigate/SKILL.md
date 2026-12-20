@@ -40,7 +40,7 @@ Before investigating, perform the following in order:
 
 ### Step 2: Gather evidence
 - Read the whole error and stack trace, from the top frame down to the first frame in project code.
-- Check what changed: `git log -p` on the files involved, and the diff of uncommitted work. If it "used to work," use `git bisect` as described in `REFERENCE.md` to find the commit that broke it.
+- Check what changed: `git log -p` on the files involved, and the diff of uncommitted work. If it "used to work," use `git bisect` as described in `REFERENCE.md` to find the commit that broke it. Bisect checks out old commits, so start it only on a clean working tree; if there are uncommitted changes, ask the user to commit or stash them first, and always finish with `git bisect reset`.
 - Look at existing traces and logs before adding new logging.
 
 ### Step 3: Trace to the origin

@@ -70,15 +70,15 @@ Date: YYYY-MM-DD
 
 ## Context
 
-<The forces at play: technical, organizational, and project constraints.>
+<What made this decision necessary, and the constraints around it.>
 
 ## Decision
 
-<The decision, stated in full sentences, in active voice: "We will ...">
+<What the team decided to do.>
 
 ## Consequences
 
-<What becomes easier or harder, both good and bad.>
+<The results of the decision that the team accepts, positive and negative.>
 ```
 
 ## Status values

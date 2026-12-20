@@ -46,12 +46,13 @@ Before changing anything, perform the following in order:
 - Search the code for every API listed as removed, renamed, or changed, and note each place to adapt.
 
 ### Step 4: Upgrade one group
+- Before touching the group, save a copy of the manifest and the lockfile (or, if the user wants commits, start from the previous group's commit), so this group can be undone without losing earlier groups.
 - Update the group with the package manager's own command, which also updates the lockfile.
 - Adapt the code for the breaking changes found in Step 3.
 
 ### Step 5: Verify
 - Run the tests and the build. Also run the linter and the type checker if the project has them.
-- If something fails and the fix is small and clearly caused by the upgrade, fix it. Otherwise revert this group (restore the manifest and the lockfile from git) and record why.
+- If something fails and the fix is small and clearly caused by the upgrade, fix it. Otherwise revert this group only: restore the manifest and the lockfile from the copy saved in Step 4, undo the code changes made for this group, and record why. Never restore them from git when earlier groups are still uncommitted, because that would also undo those groups.
 - If the user wants commits, commit each successful group on its own with a message naming the packages and versions.
 
 ### Step 6: Repeat and summarize
@@ -66,6 +67,7 @@ Before changing anything, perform the following in order:
 - **Do not change the runtime or toolchain** (Node, Python, Go, Java versions, the package manager itself) unless asked.
 - **Do not silence what breaks.** No disabling tests, adding type ignores, or pinning around a failure to get a green run; revert the group instead.
 - **No commits or pushes unless the user wants them.**
+- **Do not install tools.** If a command needs a tool or plugin that is not available (for example `cargo outdated`), report it and check versions another way, such as the package registry page.
 
 ## Output Format
 

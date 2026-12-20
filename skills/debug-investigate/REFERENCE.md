@@ -8,7 +8,7 @@ Techniques, tools, and checklists for the debug-investigate workflow.
 
 **Halve the input.** When a large input fails, split it in two and test each half. Keep the failing half and repeat. The same works for lists of tests, config entries, and commits.
 
-**Find the breaking commit with git bisect.** When something used to work:
+**Find the breaking commit with git bisect.** When something used to work, and only with a clean working tree (`git status` shows no changes), because bisect checks out old commits:
 
 ```
 git bisect start
