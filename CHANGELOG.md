@@ -21,8 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI: `--pack <category>` with `add` or `list` covers every skill in a category.
 - Skills: every skill reads a `SKILL.local.md` file next to it first, so a team can add project rules without editing the skill.
 - Website docs: sharing skills with a team, committing them or installing from `musyskills.json`, checking them in CI, `SKILL.local.md`, `diff`, and packs.
-
 - Skills: `security-check` runs a read-only security review of the current changes or the whole repository: secrets, vulnerable dependencies, the OWASP Top 10 2025, insecure defaults, and prompt injection in agent instruction files. Every finding is verified before it is reported, and secrets are masked. Checklists and sources are in its `REFERENCE.md`.
+- Skills: `debug-investigate` reproduces a bug, gathers evidence, and proves the root cause one hypothesis at a time before any code changes, then fixes it with a regression test only after the user confirms.
+
 ### Changed
 - CLI: `list` shows each skill's category.
 - CLI: `SKILL.local.md` never counts as an edit, is kept when a skill is updated or reinstalled with `--force`, and a skill that has one is only removed with `--force`. A folder that holds only `SKILL.local.md` counts as not installed.

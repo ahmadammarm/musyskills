@@ -16,6 +16,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 |---|---|
 | [apply-review-feedback](https://ahmadammarm.github.io/musyskills/skills/apply-review-feedback/) | Implement code review comments from a PR or diff |
 | [code-changes-review](https://ahmadammarm.github.io/musyskills/skills/code-changes-review/) | Review uncommitted or staged code before merging |
+| [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [explain-changes](https://ahmadammarm.github.io/musyskills/skills/explain-changes/) | Summarize and explain the current diff in plain language |
 | [pr-draft](https://ahmadammarm.github.io/musyskills/skills/pr-draft/) | Draft or update a pull request title and description |
 | [prd-generator](https://ahmadammarm.github.io/musyskills/skills/prd-generator/) | Interview the user and save a structured Product Requirements Document |
