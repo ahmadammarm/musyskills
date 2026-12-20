@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills: `dependency-upgrade` lists outdated packages, upgrades them in groups (each major on its own, only after confirmation and a read of its release notes), and runs the tests and the build after every group.
 - Skills: `changelog-entry` adds the current changes under `[Unreleased]` in the changelog's own style, sorted into Keep a Changelog types and only from what the diff shows, so `/release` has accurate notes.
 - Skills: `onboarding-guide` explores the codebase and writes `ONBOARDING.md` for new contributors: setup, how to run and test, an architecture map, key flows with `file:line` anchors, conventions, and first tasks, with every command and path checked.
+- Skills: `adr-writer` records an architecture decision as a numbered ADR in the repository's ADR folder (MADR for new folders), asking only for what is missing and never inventing options or reasons.
 
 ### Changed
 - CLI: `list` shows each skill's category.

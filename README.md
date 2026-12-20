@@ -14,6 +14,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 
 | Skill | What it does |
 |---|---|
+| [adr-writer](https://ahmadammarm.github.io/musyskills/skills/adr-writer/) | Record an architecture decision as a numbered ADR |
 | [apply-review-feedback](https://ahmadammarm.github.io/musyskills/skills/apply-review-feedback/) | Implement code review comments from a PR or diff |
 | [changelog-entry](https://ahmadammarm.github.io/musyskills/skills/changelog-entry/) | Add entries for your changes under [Unreleased] in the changelog |
 | [code-changes-review](https://ahmadammarm.github.io/musyskills/skills/code-changes-review/) | Review uncommitted or staged code before merging |
