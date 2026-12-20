@@ -533,3 +533,31 @@ test('verify refuses a different version', async () => {
   writeConfigFile({ ...readConfigFile(), version: '1.0.0' });
   await assert.rejects(run('verify'), /Run: npx musyskills@1\.0\.0 verify/);
 });
+
+test('diff shows the edit against the bundled copy', async () => {
+  await run('add', 'pr-draft');
+  appendFileSync(skillFile(claudeDir(), 'pr-draft'), '\nmy note\n');
+  out = [];
+  await run('diff', 'pr-draft');
+  assert.ok(out.join('\n').split('\n').includes('-my note'), out.join('\n'));
+});
+
+test('diff of an unchanged skill says it matches', async () => {
+  await run('add', 'pr-draft');
+  out = [];
+  await run('diff', 'pr-draft');
+  assert.ok(out.some((l) => /pr-draft in .* matches musyskills/.test(l)), out.join('\n'));
+});
+
+test('diff of a skill that is not installed is a usage error', async () => {
+  await assert.rejects(run('diff', 'pr-draft'), UsageError);
+  await assert.rejects(run('diff', 'nope'), UsageError);
+});
+
+test('the edited-skill skip message points to diff', async () => {
+  await run('add', 'pr-draft');
+  appendFileSync(skillFile(claudeDir(), 'pr-draft'), 'x\n');
+  out = [];
+  await run('add', 'pr-draft');
+  assert.ok(out.some((l) => l.includes('skipped pr-draft') && l.includes('musyskills diff pr-draft')), out.join('\n'));
+});

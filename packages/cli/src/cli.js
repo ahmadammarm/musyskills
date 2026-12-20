@@ -5,7 +5,8 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findProfiles } from './targets.js';
-import { listSkills, readSkillFiles, templatesDir } from './skills.js';
+import { LOCAL_FILE, listSkills, readSkillFiles, templatesDir } from './skills.js';
+import { unifiedDiff } from './diff.js';
 import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
 import { CONFIG, readConfig, writeConfig } from './config.js';
@@ -21,6 +22,7 @@ Usage:
   musyskills update                    Update installed skills to this version
   musyskills install                   Install the skills and tools listed in musyskills.json
   musyskills verify                    Check that installed skills match musyskills.json (for CI)
+  musyskills diff <skill>              Show how an installed skill differs from this version
   musyskills doctor                    Show where skills are installed and their state
   musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
@@ -50,7 +52,7 @@ Examples:
 
 const REASONS = {
   foreign: 'exists but was not installed by musyskills (use --force to overwrite)',
-  modified: 'was edited after install (use --force to overwrite)',
+  modified: 'was edited after install (see: musyskills diff <name>; use --force to overwrite)',
   missing: 'is not installed',
   local: 'has SKILL.local.md with your project rules (use --force to delete it too)',
 };
@@ -207,6 +209,29 @@ export async function main(
       }
       const n = chosen.length;
       log(`OK: ${n} ${n === 1 ? 'skill matches' : 'skills match'} ${CONFIG} in ${dirs.length} folder${dirs.length === 1 ? '' : 's'}.`);
+      return;
+    }
+    case 'diff': {
+      if (args.length !== 1) throw new UsageError('Name one skill, for example: musyskills diff pr-draft');
+      const [skill] = pickSkills(skills, args);
+      const detected = detectTools(ctx);
+      const tools = opts.tool ? validateTools(opts.tool) : detected.length ? detected : TOOL_NAMES;
+      let found = 0;
+      for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'all' })) {
+        const dest = join(dir.path, skill.name);
+        if (skillState(dir.path, skill, readManifest(dir.path)) === 'missing') continue;
+        found++;
+        const mine = readSkillFiles(dest);
+        delete mine[LOCAL_FILE];
+        const theirs = readSkillFiles(skill.path);
+        const files = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].sort();
+        const diffs = files
+          .map((f) => unifiedDiff(mine[f] ?? '', theirs[f] ?? '', { oldLabel: `installed/${f}`, newLabel: `musyskills ${pkg.version}/${f}` }))
+          .filter(Boolean);
+        if (diffs.length === 0) log(`${skill.name} in ${dir.path} matches musyskills ${pkg.version}.`);
+        else log(`${dir.path}\n${diffs.join('').trimEnd()}`);
+      }
+      if (!found) throw new UsageError(`${skill.name} is not installed here. Run "musyskills doctor" to see where skills are.`);
       return;
     }
     case 'new':
@@ -525,6 +550,6 @@ function warnMissingProfiles(home, profiles, log) {
 function report(log, dir, results) {
   log(`\n${dir.path} (${dir.labels.join(', ')})`);
   for (const r of results) {
-    log(r.action === 'skipped' ? `  skipped ${r.name}: ${REASONS[r.reason]}` : `  ${r.action} ${r.name}`);
+    log(r.action === 'skipped' ? `  skipped ${r.name}: ${REASONS[r.reason].replace('<name>', r.name)}` : `  ${r.action} ${r.name}`);
   }
 }
