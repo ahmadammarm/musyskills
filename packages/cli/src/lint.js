@@ -98,6 +98,8 @@ export function lintSkill({ name, files }, { knownSkills = new Set() } = {}) {
     }
   }
 
+  if (!skill.includes('`SKILL.local.md`')) fail('SKILL.md', 'does not tell the agent to read SKILL.local.md');
+
   const headings = new Set([...skill.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim()));
   for (const section of REQUIRED_SECTIONS) {
     if (!headings.has(section)) fail('SKILL.md', `missing section "## ${section}"`);

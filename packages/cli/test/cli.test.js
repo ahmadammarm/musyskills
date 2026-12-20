@@ -233,6 +233,8 @@ Demo.
 
 ## Pre-flight Checks
 
+If a \`SKILL.local.md\` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 1. Check things.
 ${extra}
 ## Workflow

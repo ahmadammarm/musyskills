@@ -21,6 +21,8 @@ Activate this skill when the user:
 
 ## Pre-flight Checks
 
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 Before beginning the interview process, the agent must:
 1. Search the workspace for a PRD template (e.g., `docs/PRD_TEMPLATE.md` or `.github/PRD_TEMPLATE.md`). If found, use its structure as the target format.
 2. Check if the user has provided an existing partial PRD, notes, or an issue ticket. If so, treat those as the base requirements and identify which sections are missing.
