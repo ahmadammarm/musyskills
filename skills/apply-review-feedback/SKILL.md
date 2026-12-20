@@ -2,6 +2,8 @@
 name: apply-review-feedback
 description: Implement fixes for existing code review comments or requested changes on a pull request or diff, across any language or framework. Use whenever the user pastes review comments, says "address this feedback," "fix review comments," or references reviewer requests that need to be implemented.
 argument-hint: <review-comment-or-thread>
+metadata:
+  category: development
 ---
 
 # apply-review-feedback

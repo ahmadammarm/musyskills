@@ -2,6 +2,8 @@
 name: skill-name
 description: One or two sentences on what the skill does and when to use it. Include the phrases a user would actually say, because the agent uses this text to decide when to run the skill.
 argument-hint: <what-the-user-can-pass>
+metadata:
+  category: development
 ---
 
 # skill-name

@@ -2,6 +2,8 @@
 name: pr-draft
 description: Prepare or update a pull request title and description for the current branch's changes, reusing existing PR content whenever available, across any language, framework, or Git hosting platform. Use whenever the user asks to create a PR, open a pull request, write a PR description, or update an existing PR.
 argument-hint: <pr-title-or-context>
+metadata:
+  category: development
 ---
 
 # pr-draft
