@@ -15,7 +15,7 @@ const HELP = `musyskills ${pkg.version} - install AI agent skills
 
 Usage:
   musyskills list                      List available skills
-  musyskills add <skill...> [--all]    Install skills
+  musyskills add <skill...> [--all]    Install skills (with no names, pick from a list)
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
   musyskills doctor                    Show where skills are installed and their state
@@ -96,11 +96,11 @@ export async function main(
   switch (command) {
     case 'list': {
       const width = Math.max(...skills.map((s) => s.name.length));
-      for (const s of skills) log(`${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+      for (const s of displayOrder(skills)) log(`${s.name.padEnd(width)}  ${(s.category || '-').padEnd(11)}  ${firstSentence(s.description)}`);
       return;
     }
     case 'add': {
-      const chosen = opts.all ? skills : pickSkills(skills, args);
+      const chosen = opts.all ? skills : args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
       if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
@@ -234,6 +234,60 @@ function makeAsk(stdin) {
       rl.close();
     }
   };
+}
+
+/** Skills grouped by category (in CATEGORIES order), then by name: the order the picker numbers. */
+function displayOrder(skills) {
+  const rank = (s) => (CATEGORIES.includes(s.category) ? CATEGORIES.indexOf(s.category) : CATEGORIES.length);
+  return [...skills].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+async function askSkills(skills, ask, log) {
+  const ordered = displayOrder(skills);
+  const width = Math.max(...ordered.map((s) => s.name.length));
+  let group;
+  ordered.forEach((s, i) => {
+    if (s.category !== group) {
+      group = s.category;
+      log(`${group || 'other'}:`);
+    }
+    log(`  ${String(i + 1).padStart(2)}) ${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const picked = pickFromList(await ask('Skills to install (numbers, ranges, names, a category, or all): '), ordered);
+      if (picked.length) return picked;
+      log('Pick at least one skill.');
+    } catch (e) {
+      log(e.message);
+    }
+  }
+  throw new UsageError('No skills chosen. Run again, or name them: musyskills add <skill...>');
+}
+
+/** "1,3-4, pr-draft, marketing" against the numbered list -> skills, in list order. */
+export function pickFromList(answer, ordered) {
+  const picked = new Set();
+  const byNumber = (n, part) => {
+    if (!Number.isInteger(n) || n < 1 || n > ordered.length) throw new Error(`There is no skill number ${part}.`);
+    return ordered[n - 1];
+  };
+  for (const part of String(answer).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean)) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (part === 'all') ordered.forEach((s) => picked.add(s));
+    else if (/^\d+$/.test(part)) picked.add(byNumber(Number(part), part));
+    else if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      if (from > to) throw new Error(`The range ${part} runs backwards; write it as ${to}-${from}.`);
+      for (let n = from; n <= to; n++) picked.add(byNumber(n, String(n)));
+    } else if (CATEGORIES.includes(part)) ordered.filter((s) => s.category === part).forEach((s) => picked.add(s));
+    else {
+      const skill = ordered.find((s) => s.name === part);
+      if (!skill) throw new Error(`Unknown choice "${part}". Use a number, a skill name, a category, or all.`);
+      picked.add(skill);
+    }
+  }
+  return ordered.filter((s) => picked.has(s));
 }
 
 function firstSentence(text) {

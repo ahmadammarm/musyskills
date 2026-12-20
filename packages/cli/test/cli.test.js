@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { main, UsageError } from '../src/cli.js';
+import { main, UsageError, pickFromList } from '../src/cli.js';
 import { listSkills } from '../src/skills.js';
 
 let root, cwd, home, out;
@@ -315,4 +315,43 @@ test('new refuses bad names and existing folders', async () => {
 test('new rejects an unknown category', async () => {
   await assert.rejects(run('new', 'x', '--category', 'sales'), (e) => e instanceof UsageError && /development, marketing, product, support/.test(e.message));
   assert.deepEqual(readdirSync(cwd), []);
+});
+
+// --- Interactive picker and categories --------------------------------------
+
+const fake = [
+  { name: 'a', category: 'development' },
+  { name: 'b', category: 'development' },
+  { name: 'c', category: 'marketing' },
+];
+const names = (list) => list.map((s) => s.name);
+
+test('pickFromList understands numbers, ranges, names, categories, all', () => {
+  assert.deepEqual(names(pickFromList('1,3', fake)), ['a', 'c']);
+  assert.deepEqual(names(pickFromList('1-2', fake)), ['a', 'b']);
+  assert.deepEqual(names(pickFromList('c, a', fake)), ['a', 'c']);
+  assert.deepEqual(names(pickFromList('marketing', fake)), ['c']);
+  assert.deepEqual(names(pickFromList('all', fake)), ['a', 'b', 'c']);
+  assert.deepEqual(pickFromList('', fake), []);
+});
+
+test('pickFromList rejects bad input', () => {
+  for (const bad of ['9', '0', '3-1', 'zzz']) assert.throws(() => pickFromList(bad, fake), Error, bad);
+});
+
+test('add with no names asks which skills in a terminal', async () => {
+  const asked = await runAsking(['1'], 'add');
+  assert.ok(asked.some((q) => /Skills to install/.test(q)), asked.join('\n'));
+  const first = listSkills().filter((s) => s.category === 'development').sort((x, y) => x.name.localeCompare(y.name))[0];
+  assert.deepEqual(Object.keys(manifest(join(cwd, '.claude', 'skills')).skills), [first.name]);
+});
+
+test('a bad picker answer is asked again, then fails', async () => {
+  await assert.rejects(runAsking(['9', 'zzz', '3-1'], 'add'), UsageError);
+  assert.ok(!existsSync(join(cwd, '.claude')));
+});
+
+test('list shows the category', async () => {
+  await run('list');
+  assert.ok(out.some((l) => l.startsWith('pr-draft') && l.includes('development')), out.join('\n'));
 });
