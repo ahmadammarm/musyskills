@@ -418,3 +418,45 @@ test('a folder with only SKILL.local.md counts as missing', async () => {
   assert.ok(existsSync(skillFile(claudeDir(), 'pr-draft')));
   assert.equal(readFileSync(localFile(), 'utf8'), 'team rules\n');
 });
+
+// --- Project config: musyskills.json ----------------------------------------------
+
+const cliVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const configPath = () => join(cwd, 'musyskills.json');
+const readConfigFile = () => JSON.parse(readFileSync(configPath(), 'utf8'));
+const writeConfigFile = (data) => writeFileSync(configPath(), typeof data === 'string' ? data : JSON.stringify(data));
+
+test('add writes musyskills.json for project installs', async () => {
+  await run('add', 'pr-draft', '--tool', 'claude,cursor');
+  assert.deepEqual(readConfigFile(), { version: cliVersion, tools: ['claude', 'cursor'], skills: { 'pr-draft': {} } });
+  assert.ok(readFileSync(configPath(), 'utf8').endsWith('}\n'));
+});
+
+test('add merges into an existing config', async () => {
+  await run('add', 'pr-draft', '--tool', 'claude,cursor');
+  await run('add', 'release', '--tool', 'claude');
+  const config = readConfigFile();
+  assert.deepEqual(Object.keys(config.skills), ['pr-draft', 'release']);
+  assert.deepEqual(config.tools, ['claude', 'cursor']);
+});
+
+test('add --no-save and --global do not write the config', async () => {
+  await run('add', 'pr-draft', '--no-save');
+  await run('add', 'pr-draft', '--global', '--tool', 'cursor');
+  assert.ok(!existsSync(configPath()));
+});
+
+test('remove drops the skill from the config and deletes an empty config', async () => {
+  await run('add', 'pr-draft', 'release');
+  await run('remove', 'release');
+  assert.deepEqual(Object.keys(readConfigFile().skills), ['pr-draft']);
+  await run('remove', 'pr-draft');
+  assert.ok(!existsSync(configPath()));
+});
+
+test('a broken config is a clear error', async () => {
+  writeConfigFile('{');
+  await assert.rejects(run('add', 'pr-draft'), /musyskills\.json is not valid JSON/);
+  writeConfigFile({ skills: [] });
+  await assert.rejects(run('add', 'pr-draft'), /"skills" must be an object/);
+});

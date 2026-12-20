@@ -8,6 +8,7 @@ import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findP
 import { listSkills, readSkillFiles, templatesDir } from './skills.js';
 import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
+import { readConfig, writeConfig } from './config.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -35,6 +36,7 @@ Options:
       --reference       With new: also create REFERENCE.md
   -f, --force           Overwrite or remove skills you edited or did not install
                         with musyskills
+      --no-save         With add or remove: leave musyskills.json as it is
   -h, --help            Show this help
   -v, --version         Show the version
 
@@ -67,6 +69,7 @@ export async function main(
     parsed = parseArgs({
       args: argv,
       allowPositionals: true,
+      allowNegative: true,
       options: {
         tool: { type: 'string', short: 't', multiple: true },
         global: { type: 'boolean', short: 'g' },
@@ -78,6 +81,7 @@ export async function main(
         known: { type: 'string', multiple: true },
         category: { type: 'string' },
         reference: { type: 'boolean' },
+        save: { type: 'boolean', default: true },
       },
     });
   } catch (e) {
@@ -103,17 +107,31 @@ export async function main(
     case 'add': {
       const chosen = opts.all ? skills : args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
       if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
+      const saving = !ctx.global && opts.save;
+      const config = saving ? (readConfig(cwd) ?? { version: pkg.version, tools: [], skills: {} }) : null;
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
+      }
+      if (config) {
+        for (const s of chosen) config.skills[s.name] ??= {};
+        writeConfig(cwd, { ...config, version: pkg.version, tools: [...config.tools, ...tools] });
       }
       return;
     }
     case 'remove': {
       if (args.length === 0) throw new UsageError('Name at least one skill to remove.');
+      const config = !ctx.global && opts.save ? readConfig(cwd) : null;
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
+      const removed = new Set();
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
-        report(log, dir, removeSkills(dir.path, args, { force: opts.force }));
+        const results = removeSkills(dir.path, args, { force: opts.force });
+        for (const r of results) if (r.action === 'removed') removed.add(r.name);
+        report(log, dir, results);
+      }
+      if (config && removed.size) {
+        for (const name of removed) delete config.skills[name];
+        writeConfig(cwd, config);
       }
       return;
     }
