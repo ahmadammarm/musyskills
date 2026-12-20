@@ -103,5 +103,5 @@ Date: YYYY-MM-DD
 | Source | URL | License | How it is used |
 |---|---|---|---|
 | MADR 4.0.0 (Markdown Architectural Decision Records) | https://adr.github.io/madr/ | MIT OR CC0-1.0 | Section names and optional sections; descriptions are our own |
-| Michael Nygard, "Documenting Architecture Decisions" (2011) | https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions | CC0 (as stated by the ADR community templates) | The short format's section names and the numbering idea |
+| Michael Nygard, "Documenting Architecture Decisions" (2011) | https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions | Blog post (cited, no text used) | The short format's section names and the numbering idea |
 | ADR GitHub organization | https://adr.github.io/ | Various open licenses | Status values and naming conventions |
