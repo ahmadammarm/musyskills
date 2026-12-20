@@ -3,6 +3,7 @@
 // gets the same skills with `musyskills install` and `musyskills verify`.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TOOL_NAMES } from './targets.js';
 
 export const CONFIG = 'musyskills.json';
 
@@ -26,6 +27,10 @@ export function readConfig(cwd) {
   if (!Array.isArray(tools) || tools.some((t) => typeof t !== 'string')) {
     throw new Error(`${file}: "tools" must be a list of tool names, for example ["claude"].`);
   }
+  const unknownTools = tools.filter((t) => !TOOL_NAMES.includes(t));
+  if (unknownTools.length) {
+    throw new Error(`${file}: unknown tool ${unknownTools.join(', ')}. Use ${TOOL_NAMES.join(', ')}.`);
+  }
   if (typeof version !== 'string') throw new Error(`${file}: "version" must be a string.`);
   return { ...data, version, tools, skills };
 }
@@ -45,4 +50,14 @@ export function writeConfig(cwd, config) {
     skills: Object.fromEntries(names.map((n) => [n, config.skills[n]])),
   };
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+}
+
+/** -1, 0, or 1, comparing MAJOR.MINOR.PATCH numerically. */
+export function compareVersions(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0) ? -1 : 1;
+  }
+  return 0;
 }

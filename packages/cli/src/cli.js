@@ -9,7 +9,7 @@ import { LOCAL_FILE, listSkills, readSkillFiles, templatesDir } from './skills.j
 import { unifiedDiff } from './diff.js';
 import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
-import { CONFIG, readConfig, writeConfig } from './config.js';
+import { CONFIG, compareVersions, readConfig, writeConfig } from './config.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -131,8 +131,16 @@ export async function main(
       } else chosen = args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
       if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
       const saving = !ctx.global && opts.save;
-      const config = saving ? (readConfig(cwd) ?? { version: pkg.version, tools: [], skills: {} }) : null;
-      const tools = await resolveTools(opts.tool, profiles, ctx, io);
+      const existing = !ctx.global ? readConfig(cwd) : null;
+      if (existing?.version && existing.version !== pkg.version) {
+        throw new Error(
+          `${CONFIG} pins musyskills ${existing.version}; this is ${pkg.version}. Run: npx musyskills@${existing.version} add ${args.join(' ')}`.trimEnd() +
+            ` (or move the project with: npx musyskills@${pkg.version} update)`,
+        );
+      }
+      const config = saving ? (existing ?? { version: pkg.version, tools: [], skills: {} }) : null;
+      const tools =
+        !opts.tool && !profiles && existing?.tools.length ? existing.tools : await resolveTools(opts.tool, profiles, ctx, io);
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
@@ -147,11 +155,17 @@ export async function main(
       const config = !ctx.global && opts.save ? readConfig(cwd) : null;
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
       const removed = new Set();
+      const kept = new Set();
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
         const results = removeSkills(dir.path, args, { force: opts.force });
-        for (const r of results) if (r.action === 'removed') removed.add(r.name);
+        for (const r of results) {
+          if (r.action === 'removed') removed.add(r.name);
+          else if (r.reason !== 'missing') kept.add(r.name);
+        }
         report(log, dir, results);
       }
+      // A skill not installed in any folder here can still be taken off the team's list.
+      for (const name of args) if (!kept.has(name) && config?.skills[name]) removed.add(name);
       if (config && removed.size) {
         for (const name of removed) delete config.skills[name];
         writeConfig(cwd, config);
@@ -159,6 +173,12 @@ export async function main(
       return;
     }
     case 'update': {
+      const pinned = !ctx.global ? readConfig(cwd) : null;
+      if (pinned?.version && compareVersions(pkg.version, pinned.version) < 0) {
+        throw new Error(
+          `${CONFIG} pins musyskills ${pinned.version}, newer than this ${pkg.version}. Run: npx musyskills@${pinned.version} update`,
+        );
+      }
       const tools = opts.tool ? validateTools(opts.tool) : profiles ? ['claude'] : TOOL_NAMES;
       let any = false;
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'all' })) {
@@ -169,8 +189,7 @@ export async function main(
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
       if (!any) log('No skills installed by musyskills were found. Use "musyskills add" first.');
-      const config = !ctx.global && any ? readConfig(cwd) : null;
-      if (config) writeConfig(cwd, { ...config, version: pkg.version });
+      if (pinned && any) writeConfig(cwd, { ...pinned, version: pkg.version });
       return;
     }
     case 'doctor': {

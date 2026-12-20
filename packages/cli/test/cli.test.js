@@ -588,3 +588,42 @@ test('an empty pack says so', async () => {
   await run('list', '--pack', 'marketing');
   assert.ok(out.includes('No skills in the marketing pack yet.'));
 });
+
+// --- Review fixes: team config edge cases --------------------------------------
+
+test('a config with an unknown tool names the file and exits as a file error', async () => {
+  writeConfigFile({ version: cliVersion, tools: ['foo'], skills: { 'pr-draft': {} } });
+  for (const argv of [['install'], ['verify'], ['add', 'release']]) {
+    await assert.rejects(main(argv, opts()), (e) => !(e instanceof UsageError) && /musyskills\.json/.test(e.message) && /foo/.test(e.message), argv.join(' '));
+  }
+  assert.deepEqual(readConfigFile().tools, ['foo']);
+});
+
+test('add refuses to change the version pinned in musyskills.json', async () => {
+  writeConfigFile({ version: '9.0.0', tools: ['claude'], skills: { 'pr-draft': {} } });
+  await assert.rejects(run('add', 'release'), /npx musyskills@9\.0\.0 add/);
+  assert.equal(readConfigFile().version, '9.0.0');
+  assert.ok(!existsSync(join(cwd, '.claude')));
+});
+
+test('update refuses to move musyskills.json to an older version', async () => {
+  await run('add', 'pr-draft');
+  writeConfigFile({ ...readConfigFile(), version: '9.0.0' });
+  await assert.rejects(run('update'), /npx musyskills@9\.0\.0 update/);
+  assert.equal(readConfigFile().version, '9.0.0');
+});
+
+test('remove takes a skill out of the config even when it is not installed here', async () => {
+  writeConfigFile({ version: cliVersion, tools: ['claude'], skills: { 'pr-draft': {}, release: {} } });
+  mkdirSync(join(cwd, '.claude'));
+  await run('remove', 'release');
+  assert.deepEqual(Object.keys(readConfigFile().skills), ['pr-draft']);
+});
+
+test('add installs into the tools listed in musyskills.json', async () => {
+  await run('add', 'pr-draft', '--tool', 'claude,cursor');
+  rmSync(join(cwd, '.cursor'), { recursive: true });
+  await run('add', 'release');
+  assert.ok(existsSync(skillFile(join(cwd, '.cursor', 'skills'), 'release')));
+  assert.ok(existsSync(skillFile(claudeDir(), 'release')));
+});
