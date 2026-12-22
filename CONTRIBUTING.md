@@ -47,3 +47,15 @@ The validator checks the frontmatter (including the category), required sections
 - [ ] `node scripts/validate.mjs` passes
 - [ ] `README.md` is updated
 - [ ] `CHANGELOG.md` has an entry under `[Unreleased]`
+
+## Behavior evals
+
+The validator checks a skill's format. Evals check what an agent does with it: each case in `evals/cases/<skill>/` sets up a throwaway git repository with a local `origin`, runs Claude Code headless with that one skill, and checks the result (no push, no tag, a file left unchanged, a pattern in the answer). See [evals/README.md](evals/README.md).
+
+When you change a skill's rules, add or update a case that would fail if the agent broke them. `node scripts/eval.mjs --check` validates the cases for free; CI also builds every fixture with `--dry-run`.
+
+## Release checklist
+
+1. Run the evals: start the **Evals** workflow by hand in GitHub Actions (it uses the `ANTHROPIC_API_KEY` secret), or run `npm run eval` locally. All cases pass.
+2. Move `[Unreleased]` in `CHANGELOG.md` to the new version, and set the same version in `packages/cli/package.json` and `.claude-plugin/plugin.json`. The validator checks they match.
+3. Tag `vX.Y.Z` on `main` and push the tag. The release workflow publishes to npm with provenance and moves the `vX` tag the GitHub Action uses.

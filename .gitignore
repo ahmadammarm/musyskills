@@ -6,3 +6,5 @@ packages/cli/templates/
 packages/cli/LICENSE
 # Local notes and secrets (for example npm recovery codes)
 *.txt
+# Eval transcripts (node scripts/eval.mjs)
+evals/out/
