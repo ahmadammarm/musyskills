@@ -21,7 +21,9 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [dependency-upgrade](https://ahmadammarm.github.io/musyskills/skills/dependency-upgrade/) | Upgrade dependencies in safe groups, reading breaking changes and testing each step |
 | [explain-changes](https://ahmadammarm.github.io/musyskills/skills/explain-changes/) | Summarize and explain the current diff in plain language |
+| [feedback-triage](https://ahmadammarm.github.io/musyskills/skills/feedback-triage/) | Group user feedback into themes with counts, quotes, and priorities |
 | [landing-copy](https://ahmadammarm.github.io/musyskills/skills/landing-copy/) | Write landing page copy backed by features that exist in the code |
+| [meeting-to-tasks](https://ahmadammarm.github.io/musyskills/skills/meeting-to-tasks/) | Turn meeting notes into decisions, owned action items, and open questions |
 | [onboarding-guide](https://ahmadammarm.github.io/musyskills/skills/onboarding-guide/) | Explore a codebase and write ONBOARDING.md for new contributors |
 | [pr-draft](https://ahmadammarm.github.io/musyskills/skills/pr-draft/) | Draft or update a pull request title and description |
 | [prd-generator](https://ahmadammarm.github.io/musyskills/skills/prd-generator/) | Interview the user and save a structured Product Requirements Document |
@@ -31,6 +33,7 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [release-announcement](https://ahmadammarm.github.io/musyskills/skills/release-announcement/) | Turn a release's changelog into blog, social, and email drafts |
 | [security-check](https://ahmadammarm.github.io/musyskills/skills/security-check/) | Read-only security review of changes or the whole repo, with verified findings |
 | [seo-meta](https://ahmadammarm.github.io/musyskills/skills/seo-meta/) | Write page titles, descriptions, Open Graph, and X card tags |
+| [user-stories](https://ahmadammarm.github.io/musyskills/skills/user-stories/) | Break a PRD into user stories with Given/When/Then acceptance criteria |
 | [write-tests](https://ahmadammarm.github.io/musyskills/skills/write-tests/) | Write tests for your changes with the project's own framework and conventions |
 
 Each link opens the skill's page on the website, generated from its `SKILL.md`. The source of every skill is in [`skills/`](skills/).

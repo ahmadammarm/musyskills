@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills: `onboarding-guide` explores the codebase and writes `ONBOARDING.md` for new contributors: setup, how to run and test, an architecture map, key flows with `file:line` anchors, conventions, and first tasks, with every command and path checked.
 - Skills: `adr-writer` records an architecture decision as a numbered ADR in the repository's ADR folder (MADR for new folders), asking only for what is missing and never inventing options or reasons.
 - Marketing skills: `release-announcement` turns a release's changelog into blog, social, and email drafts; `landing-copy` writes landing page copy with a claim-to-evidence table; `seo-meta` audits and writes titles, descriptions, canonical URLs, Open Graph, and X card tags. They write drafts only and never publish.
+- Product skills: `user-stories` breaks a PRD into INVEST stories with Given/When/Then acceptance criteria; `feedback-triage` groups feedback into themes with counts, real quotes, and suggested priorities; `meeting-to-tasks` turns notes or a transcript into decisions, action items, and open questions, and never guesses an owner or a date.
 
 ### Changed
 - CLI: `list` shows each skill's category.
