@@ -20,7 +20,9 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [code-changes-review](https://ahmadammarm.github.io/musyskills/skills/code-changes-review/) | Review uncommitted or staged code before merging |
 | [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [dependency-upgrade](https://ahmadammarm.github.io/musyskills/skills/dependency-upgrade/) | Upgrade dependencies in safe groups, reading breaking changes and testing each step |
+| [docs-from-code](https://ahmadammarm.github.io/musyskills/skills/docs-from-code/) | Write or update docs from the code's public interface and report drift |
 | [explain-changes](https://ahmadammarm.github.io/musyskills/skills/explain-changes/) | Summarize and explain the current diff in plain language |
+| [faq-from-issues](https://ahmadammarm.github.io/musyskills/skills/faq-from-issues/) | Build an FAQ from questions users ask in issues, with verified answers |
 | [feedback-triage](https://ahmadammarm.github.io/musyskills/skills/feedback-triage/) | Group user feedback into themes with counts, quotes, and priorities |
 | [landing-copy](https://ahmadammarm.github.io/musyskills/skills/landing-copy/) | Write landing page copy backed by features that exist in the code |
 | [meeting-to-tasks](https://ahmadammarm.github.io/musyskills/skills/meeting-to-tasks/) | Turn meeting notes into decisions, owned action items, and open questions |
