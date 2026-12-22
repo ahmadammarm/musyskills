@@ -239,6 +239,7 @@ export async function main(
     }
     case 'install': {
       if (ctx.global) throw new UsageError("install works on a project's musyskills.json; run it without --global.");
+      if (opts.tool) throw new UsageError(`install uses the tools listed in ${CONFIG}. To add a tool, run: musyskills add <skill...> --tool <name>`);
       const config = loadProjectConfig(cwd, 'install', skills);
       const chosen = skills.filter((s) => s.name in config.skills && !config.skills[s.name].source);
       const remote = [];
@@ -282,7 +283,7 @@ export async function main(
       }
       if (problems.length) {
         const first = problems[0];
-        const hint = first.state === 'modified' ? `musyskills diff ${first.name}` : 'npx musyskills install';
+        const hint = first.state === 'modified' ? `musyskills diff ${first.name}` : `npx musyskills@${config.version || pkg.version} install`;
         throw new Error(`${problems.length} problem${problems.length === 1 ? '' : 's'} found. Run: ${hint}`);
       }
       const n = chosen.length + pinned.length;
