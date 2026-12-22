@@ -499,14 +499,23 @@ ${app}/.claude/skills (claude)
           <h3>Install from musyskills.json</h3>
           <p>
             Or keep the skills out of git and let each person install them. Ignore the skill folders but keep any
-            <code>SKILL.local.md</code> project rules, so they are shared:
+            <code>SKILL.local.md</code> project rules, so they are shared. Keep the lines for the tools your project
+            uses (<code>.agents</code> is Codex and Antigravity):
           </p>
         </div>
         <Output class="mt-5">{`# .gitignore
 .claude/skills/*
 !.claude/skills/*/
 .claude/skills/*/*
-!.claude/skills/*/SKILL.local.md`}</Output>
+!.claude/skills/*/SKILL.local.md
+.agents/skills/*
+!.agents/skills/*/
+.agents/skills/*/*
+!.agents/skills/*/SKILL.local.md
+.cursor/skills/*
+!.cursor/skills/*/
+.cursor/skills/*/*
+!.cursor/skills/*/SKILL.local.md`}</Output>
         <div class="doc">
           <p>After cloning, one command installs every listed skill for every listed tool:</p>
         </div>
@@ -704,7 +713,10 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
 }`}</Output>
         <div class="doc">
           <p>
-            The server serves the skills bundled with that version of the CLI. It has no tools and changes no files.
+            In a project, the server serves the skills installed there, as they are on disk: your edits,
+            <code>SKILL.local.md</code> project rules, and skills from GitHub included. With <code>--global</code>, it
+            serves the skills installed for your user. When none are installed, it serves every skill bundled with the
+            CLI. It has no tools and changes no files.
           </p>
         </div>
 
@@ -771,7 +783,7 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
               <tr><td><code>doctor</code></td><td>Show detected tools, skills folders, and the state of each skill.</td></tr>
               <tr><td><code>new &lt;name&gt;</code></td><td>Start a new skill in <code>./&lt;name&gt;</code> from the template.</td></tr>
               <tr><td><code>lint [path...]</code></td><td>Check skills you wrote: one skill folder, or a folder of them. Exits <code>1</code> on any problem.</td></tr>
-              <tr><td><code>mcp</code></td><td>Serve every skill as an MCP prompt over stdio.</td></tr>
+              <tr><td><code>mcp</code></td><td>Serve the installed skills, or every skill when none are installed, as MCP prompts over stdio.</td></tr>
             </tbody>
           </table></div>
           <div class="table-scroll"><table>
