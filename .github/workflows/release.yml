@@ -2,7 +2,8 @@ name: Publish to npm
 
 on:
   push:
-    tags: ['v*']
+    # Release tags only (v2.2.0). The moving major tag (v2) must not publish.
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
@@ -34,3 +35,18 @@ jobs:
         run: npm install -g npm@latest
       - name: Publish
         run: npm publish -w packages/cli --provenance --access public
+
+  # Lets workflows use the GitHub Action as ahmadammarm/musyskills@v2: the major
+  # tag always points at the latest release of that major version.
+  major-tag:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Move the major version tag
+        run: |
+          major="${GITHUB_REF_NAME%%.*}"
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
