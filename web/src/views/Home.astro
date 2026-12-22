@@ -89,7 +89,7 @@ const link = 'text-fg underline decoration-line-strong underline-offset-4 hover:
             data-skill-search
             placeholder={t('home.searchPlaceholder')}
             autocomplete="off"
-            class="h-9 w-full rounded-md border border-line bg-bg px-3 text-[14px] placeholder:text-muted focus:border-line-strong focus:outline-none"
+            class="h-9 w-full rounded-md border border-line bg-bg px-3 text-[14px] placeholder:text-muted focus:border-line-strong"
           />
         </label>
       </div>
@@ -118,7 +118,7 @@ const link = 'text-fg underline decoration-line-strong underline-offset-4 hover:
                           →
                         </span>
                       </span>
-                      <span class="mt-1.5 line-clamp-3 block text-[13.5px] leading-[1.55] text-muted">{summary(skill.data.description)}</span>
+                      <span class="mt-1.5 line-clamp-3 block text-[13.5px] leading-[1.55] text-muted" lang="en">{summary(skill.data.description)}</span>
                     </a>
                   </li>
                 ))}

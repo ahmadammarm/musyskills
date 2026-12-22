@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Action: `uses: ahmadammarm/musyskills@v2` lints skill folders and, with `verify: true`, checks installed skills against `musyskills.json`. Releases move the `v2` tag.
 - Behavior evals in `evals/`: each case runs Claude Code with one skill in a throwaway git repository and checks what it did (no push, no tag, files unchanged, what it said). First cases cover `push-to-origin`, `pr-draft`, `release`, `security-check`, and `debug-investigate`. Run `npm run eval` locally or the manual Evals workflow; CI validates the cases and builds their fixtures for free.
 - Website docs: skills from GitHub, the GitHub Action, and the MCP server.
+- Website: the skill builder quotes a description or argument hint that YAML would misread (a colon, a `#`, a leading bracket or quote), so the agent reads it exactly as typed.
 
 ### Changed
 - CLI: `list` shows each skill's category.

@@ -32,9 +32,25 @@ test('an empty form names every missing part', () => {
   assert.ok(problems.some((p) => p.includes('description')));
 });
 
-test('a description with ": " is flagged, because it breaks the front matter', () => {
-  const problems = formProblems({ ...filled, description: 'Note: this breaks YAML' }, new Set());
-  assert.ok(problems.some((p) => p.includes('": "')));
+/** The front matter value of a key, read the way a YAML parser would for these simple cases. */
+const yamlValue = (skill, key) => {
+  const raw = new RegExp(`^${key}: (.*)$`, 'm').exec(skill)[1];
+  if (raw.startsWith('"')) return JSON.parse(raw);
+  if (raw.startsWith("'")) return raw.slice(1, -1).replaceAll("''", "'");
+  return raw;
+};
+
+test('a description or hint that YAML would misread is quoted, so it reads back unchanged', () => {
+  const risky = ['Note: this has a colon', 'Closes issue #12 for good', '[draft] notes', '"quoted" start', 'Ends with a colon:', "It's 'mixed' and \"both\": ok"];
+  for (const text of risky) {
+    const skill = buildSkill({ ...filled, description: text, hint: text });
+    assert.equal(yamlValue(skill, 'description'), text, text);
+    assert.equal(yamlValue(skill, 'argument-hint'), text, text);
+    assert.match(yamlValue(skill, 'description'), /\S/);
+  }
+  assert.equal(yamlValue(buildSkill(filled), 'description'), filled.description);
+  assert.match(buildSkill(filled), /^description: Write release notes/m, 'plain text stays unquoted');
+  assert.deepEqual(formProblems({ ...filled, description: 'Note: a colon is fine now' }, new Set()), []);
 });
 
 test('a REFERENCE.md without ## Sources is flagged', () => {
