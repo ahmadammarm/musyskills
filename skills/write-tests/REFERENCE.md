@@ -12,7 +12,7 @@ Look for these signals. When several match, prefer the one existing tests alread
 | JavaScript / TypeScript | Jest | `jest` in `package.json`, `jest.config.*` | `*.test.js` / `*.spec.js`, often `__tests__/` | `npx jest` or the `test` script |
 | JavaScript / TypeScript | Mocha | `mocha` in `package.json`, `.mocharc*` | `test/*.js` | `npx mocha` or the `test` script |
 | Node.js | `node:test` | `node --test` in a script, imports from `node:test` | `test/*.test.js` | `node --test` |
-| Python | pytest | `pytest` in dependencies, `pytest.ini`, `[tool.pytest.ini_options]` in `pyproject.toml`, `conftest.py` | `tests/test_*.py` | `pytest` |
+| Python | pytest | `pytest` in dependencies, `pytest.ini`, `[tool.pytest.ini_options]` (or `[tool.pytest]` in pytest 9 and later) in `pyproject.toml`, `conftest.py` | `tests/test_*.py` | `pytest` |
 | Python | unittest | `import unittest`, no pytest | `tests/test_*.py` | `python -m unittest` |
 | Go | testing | `*_test.go` files | `*_test.go` in the same package | `go test ./...` |
 | Rust | built-in | `#[cfg(test)]` modules, `tests/` folder | unit tests in the module, integration tests in `tests/` | `cargo test` |

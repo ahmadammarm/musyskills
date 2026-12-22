@@ -39,7 +39,7 @@ Before editing, perform the following in order:
 - For each page, read its main content and write:
   - a title that names the page's topic first and the site name last;
   - a description that summarizes what the reader gets from the page, in one or two sentences;
-  - the canonical URL, Open Graph tags, and X card tags from `REFERENCE.md`.
+  - the canonical URL, Open Graph tags, and X card tags from `REFERENCE.md`. Point `og:image` only at an image that exists in the project (otherwise list it under Follow-up), and set `twitter:site` only to a handle found in the project or given by the user.
 - Put shared values (site name, default image, X handle) in the shared layout or config, and page values in each page, following the framework's own pattern.
 
 ### Step 3: Apply
@@ -47,7 +47,7 @@ Before editing, perform the following in order:
 - Change only head and metadata code. Do not change page content.
 
 ### Step 4: Verify
-- Build or render the pages if the project has a quick, read-only way to do so, and check the output head for each page. Otherwise read the code paths and say the output was not rendered.
+- Build or render the pages if the project has a quick way to do so that writes only to its usual build folder or a temporary one, and check the output head for each page. Otherwise read the code paths and say the output was not rendered.
 - Suggest checking previews with the platforms' own validators after deployment.
 
 ## Rules

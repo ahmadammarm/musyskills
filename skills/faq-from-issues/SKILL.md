@@ -25,7 +25,7 @@ If a `SKILL.local.md` file exists in this skill's folder, read it first. Its pro
 Before writing, perform the following in order:
 
 1. Get the sources:
-   - GitHub, if `gh` is installed and signed in: closed issues (`gh issue list --state closed --limit <n> --json number,title,body,labels,url,comments`), filtered by a label such as `question` if the project uses one; and Discussions, if the user asks.
+   - GitHub, if `gh` is installed and signed in: closed issues (`gh issue list --state closed --limit <n> --json number,title,body,labels,url,comments`), filtered by a label such as `question` if the project uses one; and Discussions, if the user asks (`gh` has no discussion command; use `gh api graphql` with the repository's `discussions` field, read-only, or a file the user exports).
    - Files or pasted support threads the user provides.
    Ask before reading more than a few hundred threads.
 2. Find the existing FAQ (`FAQ.md`, a docs page, or a README section) and read it, so existing entries are updated rather than duplicated.
@@ -55,8 +55,9 @@ Before writing, perform the following in order:
 ## Rules
 
 - **Answers must be true today.** Verify against the current code and docs; mark anything unverified.
-- **Real questions only.** Every entry comes from at least one real thread, linked as its source, unless the user asks for it directly.
-- **No personal data.** Do not copy usernames, emails, or private details from threads into the FAQ; link the thread instead.
+- **Real questions only.** Every entry comes from at least one real thread (linked as its source when the thread is public), unless the user asks for it directly.
+- **No personal data.** Do not copy usernames, emails, or private details from threads into the FAQ.
+- **Link only public sources.** Link a thread in the FAQ only if readers of the FAQ can open it. For a private repository or an internal support ticket, list it in your report instead, and leave it out of the FAQ file.
 - **Read-only on the tracker.** Never comment on, label, close, or reopen issues or discussions.
 - **Do not change docs outside the FAQ** without asking; suggest those changes instead.
 

@@ -50,7 +50,8 @@ Search engines truncate by pixel width, not by a fixed character count, so these
 | Remix / React Router | `meta` exports in route modules |
 | Gatsby | The `Head` export in pages |
 | Hugo, Jekyll, Eleventy | Front matter values used by the base template |
-| Docusaurus, VitePress | Front matter (`title`, `description`, `head`) and site config |
+| Docusaurus | Front matter (`title`, `description`, `image`, `keywords`), `<head>` in MDX pages, and `headTags` or `metadata` in the site config |
+| VitePress | Front matter (`title`, `description`, `head`) and `head` in the site config |
 
 ## Sources
 
@@ -58,5 +59,5 @@ Search engines truncate by pixel width, not by a fixed character count, so these
 |---|---|---|---|
 | Google Search Central: title links | https://developers.google.com/search/docs/appearance/title-link | CC BY 4.0 | Guidance that titles are unique and descriptive and truncated by width |
 | Google Search Central: snippets and meta descriptions | https://developers.google.com/search/docs/appearance/snippet | CC BY 4.0 | Guidance that descriptions summarize the page |
-| The Open Graph protocol | https://ogp.me/ | CC BY 3.0 (site) | Tag names |
-| X Developer documentation: cards | https://developer.x.com/en/docs/x-for-websites/cards/overview/markup | Documentation (cited) | Card tag names and fallback to Open Graph |
+| The Open Graph protocol | https://ogp.me/ | Open Web Foundation Agreement 0.9 (specification) | Tag names, cited |
+| X Developer documentation: cards | https://docs.x.com/x-for-websites/cards/overview/markup | Documentation (cited) | Card tag names and fallback to Open Graph |

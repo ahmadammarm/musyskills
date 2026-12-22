@@ -46,7 +46,7 @@ Before writing, perform the following in order:
   4. Feature sections: a short title and two or three sentences each, benefit first.
   5. How it works: three steps, if the product has a clear flow.
   6. Social proof: placeholders only, such as `[TESTIMONIAL: name, role, quote]` or `[METRIC: number of users]`.
-  7. FAQ: four to six real questions from issues, docs, or support, with answers backed by the docs.
+  7. FAQ: up to six real questions from issues, docs, or support, with answers backed by the docs. Skip the block if there are none; never write a question that no source asks.
   8. Closing call to action.
 - Offer two or three headline alternatives.
 

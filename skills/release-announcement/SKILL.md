@@ -28,7 +28,7 @@ Before writing, perform the following in order:
 1. Find the changelog (`CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, or the hosting platform's release notes if the user points to them).
 2. Pick the version: the one the user named, or the newest dated release. If the newest section is `[Unreleased]`, ask whether to announce unreleased work or wait for the release.
 3. Read the README and the product's website or docs, if present, to learn the product's name, audience, and voice.
-4. Ask which channels the user wants (blog post, social post or thread, email), unless they already said. Default to all three.
+4. Ask which channels the user wants (blog post, social post or thread, email), unless they already said. If the user has no preference, draft all three.
 5. Read `REFERENCE.md` in this skill's folder for channel formats and length limits.
 
 ## Workflow

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main, UsageError, pickFromList } from '../src/cli.js';
 import { listSkills } from '../src/skills.js';
+import { CATEGORIES } from '../src/lint.js';
 
 let root, cwd, home, out;
 const opts = (extra = {}) => ({ cwd, home, env: {}, log: (s = '') => out.push(String(s)), stdin: { isTTY: false }, ...extra });
@@ -584,7 +585,7 @@ test('--pack with an unknown name is a usage error', async () => {
 });
 
 test('every category ships at least one skill', () => {
-  for (const category of ['development', 'marketing', 'product', 'support']) {
+  for (const category of CATEGORIES) {
     assert.ok(listSkills().some((s) => s.category === category), `no ${category} skills`);
   }
 });

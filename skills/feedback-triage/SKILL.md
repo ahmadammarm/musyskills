@@ -55,7 +55,7 @@ Before grouping, perform the following in order:
 
 ## Rules
 
-- **Real data only.** Counts come from the items read; quotes are copied word for word with their item ID. Never invent or merge quotes, users, or numbers.
+- **Real data only.** Counts come from the items read; quotes are copied word for word with their item ID, except that personal details inside a quote (names, emails, phone numbers, account IDs) are replaced with `[redacted]`. Never invent or merge quotes, users, or numbers.
 - **Protect personal data.** Do not copy email addresses, phone numbers, or other personal details into the report; refer to items by ID.
 - **Read-only.** Never label, close, comment on, or reply to issues or tickets unless the user asks for that specific action and confirms it.
 - **Say what is missing.** If the sample is small or one-sided (only one channel, only angry users), state it next to the results.

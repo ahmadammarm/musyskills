@@ -41,7 +41,7 @@ Before extracting, perform the following in order:
 - For each task someone agreed to do or was asked to do, record:
   - the task, starting with a verb;
   - the owner, only if a person was named or volunteered;
-  - the due date, only if one was said, converted to a calendar date using the meeting date;
+  - the due date, only if one was said, converted to a calendar date using the meeting date, with the original words kept next to it ("Friday → 2027-01-08") so the user can check the conversion;
   - the source quote or timestamp.
 - Mark the owner or due date as "unassigned" or "no date" when the source does not give one.
 

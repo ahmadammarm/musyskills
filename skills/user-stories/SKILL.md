@@ -25,7 +25,7 @@ If a `SKILL.local.md` file exists in this skill's folder, read it first. Its pro
 
 Before writing, perform the following in order:
 
-1. Find the source: the PRD file the user named, the newest PRD in the project's PRD folder (`/prd-generator` saves them), or the feature description in the conversation. If there is none, ask for it.
+1. Find the source: the PRD file the user named, the newest `docs/PRD-*.md` file (where `/prd-generator` saves them), or the feature description in the conversation. If there is none, ask for it.
 2. Read the source in full: goals, users, requirements, non-goals, and open questions.
 3. Look for an existing backlog format in the repository (a `stories/` or `backlog/` folder, issue templates). Match it if one exists.
 4. Read `REFERENCE.md` in this skill's folder for the story format, the INVEST checks, the splitting patterns, and the acceptance criteria style.
@@ -41,7 +41,7 @@ Before writing, perform the following in order:
 - Write technical enablers (setup, migrations) only when a user story cannot be delivered without them, and mark them as enablers.
 
 ### Step 3: Write acceptance criteria
-- Give each story three to six scenarios in Given/When/Then form, covering the main path, edge cases, and error cases stated or clearly implied by the source.
+- Give each story one to six scenarios in Given/When/Then form, always including the main path, covering the main path, edge cases, and error cases stated or clearly implied by the source.
 - Where the source is silent on a behavior that a scenario needs, do not invent it: add the question to an "Open questions" list and mark the story as blocked on it.
 
 ### Step 4: Check and order
