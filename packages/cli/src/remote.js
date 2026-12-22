@@ -80,6 +80,9 @@ export async function fetchSkill({ owner, repo, path, ref, source }, { fetch, to
   const files = {};
   for (const blob of blobs) {
     const rel = blob.path.slice(prefix.length);
+    if (rel.split('/').some((s) => s === '' || s === '.' || s === '..') || /[\\:]/.test(rel)) {
+      throw new Error(`${source}: ${blob.path} is an unsafe path. Nothing was installed.`);
+    }
     if (!TEXT_EXTENSIONS.test(rel)) throw new Error(`${source}: ${rel} is not a text file (allowed: .md, .txt, .json, .yaml, .csv, .toml).`);
     const encoded = blob.path.split('/').map(encodeURIComponent).join('/');
     const text = await (await get(`https://raw.githubusercontent.com/${owner}/${repo}/${commit}/${encoded}`, rel)).text();

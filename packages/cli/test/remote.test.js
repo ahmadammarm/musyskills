@@ -176,3 +176,9 @@ test('a config entry with a source is not an unknown skill', async () => {
   await run('verify');
   assert.ok(out.some((l) => l.startsWith('OK: 1 skill matches')));
 });
+
+test('add github: refuses file paths that would leave the skill folder', async () => {
+  repo = { 'skills/haiku-commit/SKILL.md': SKILL, 'skills/haiku-commit/../../evil.md': 'x' };
+  await assert.rejects(runAsking(['haiku-commit'], 'add', SPEC), /unsafe path/);
+  assert.ok(!existsSync(join(claude(), 'haiku-commit')));
+});
