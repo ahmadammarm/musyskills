@@ -4,6 +4,8 @@
 
 Each skill is a single `SKILL.md` file of plain Markdown that teaches your coding agent a workflow you already do every day: reviewing changes, drafting pull requests, committing safely, and cutting releases. The agent follows the same steps and safety checks every time, instead of improvising. Skills work with Claude Code, Codex, Cursor, and Antigravity.
 
+Skills come in four packs: **development** for everyday engineering work, and **marketing**, **product**, and **support** for the work around shipping software, such as release announcements, user stories, and FAQs. Install a whole pack with `npx musyskills add --pack <name>`.
+
 Website: **https://ahmadammarm.github.io/musyskills**
 
 ## Why skills
