@@ -36,11 +36,19 @@ const toc = [
       { id: 'remove', title: 'Remove' },
     ],
   },
-  { group: 'Create', items: [{ id: 'write-your-own-skill', title: 'Write your own skill' }] },
+  {
+    group: 'Create and share',
+    items: [
+      { id: 'write-your-own-skill', title: 'Write your own skill' },
+      { id: 'skills-from-github', title: 'Skills from GitHub' },
+      { id: 'github-action', title: 'GitHub Action' },
+    ],
+  },
   {
     group: 'Other ways to install',
     items: [
       { id: 'claude-code-plugin', title: 'Claude Code plugin' },
+      { id: 'mcp-server', title: 'MCP server' },
       { id: 'manual-install', title: 'Manual install' },
     ],
   },
@@ -527,6 +535,11 @@ ${app}/.claude/skills (claude)
     node-version: 24
 - run: npx musyskills@2.2.0 install
 - run: npx musyskills@2.2.0 verify`}</Output>
+        <div class="doc">
+          <p>
+            Or use the <a href="#github-action">Musyskills GitHub Action</a> with <code>verify: true</code>.
+          </p>
+        </div>
 
         <div class="doc">
           <h2 id="remove">Remove</h2>
@@ -580,6 +593,70 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
           </p>
         </div>
 
+        <div class="doc">
+          <h2 id="skills-from-github">Skills from GitHub</h2>
+          <p>
+            Install a skill someone else published by naming its folder on GitHub. Add <code>@</code> and a tag, branch,
+            or commit to choose a version; without it, the default branch is used:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills add github:acme/skills/skills/haiku-commit@v1.0.0']} />
+        <div class="doc">
+          <p>
+            A skill is instructions your agent will follow, so musyskills treats one from GitHub like code from the
+            internet. Before it writes anything, it:
+          </p>
+          <ul>
+            <li>resolves the ref to one commit, and downloads only text files (at most 50 files and 1 MB);</li>
+            <li>
+              scans the files for warning signs: a download piped into a shell, reads of SSH keys or credentials, URLs
+              that collect data, hidden Unicode characters, long encoded blobs, and instructions to skip asking you or to
+              ignore earlier instructions;
+            </li>
+            <li>prints the warnings, the file list, and the whole <code>SKILL.md</code>;</li>
+            <li>asks you to type the skill's name to install it. Anything else cancels.</li>
+          </ul>
+          <p>
+            The scan catches common tricks, not every one: read the skill. In a project, <code>musyskills.json</code>
+            records the source, the commit, and a hash of the files:
+          </p>
+        </div>
+        <Output class="mt-5">{`"haiku-commit": {
+  "source": "github:acme/skills/skills/haiku-commit",
+  "commit": "9f1c2e…",
+  "hash": "4b7d0a…"
+}`}</Output>
+        <div class="doc">
+          <p>
+            <code>install</code> downloads that exact commit and refuses it if the files no longer match the hash.
+            <code>verify</code> checks the hash without the network. <code>update</code> never moves a pin: to move to
+            a new version, run <code>add</code> again with the new ref and review it. A skill from GitHub cannot use
+            the name of a bundled skill. For private repositories, or to avoid GitHub's rate limit, set
+            <code>GITHUB_TOKEN</code>; it is sent only to GitHub.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="github-action">GitHub Action</h2>
+          <p>
+            The Musyskills Action runs <code>lint</code> on your skills, and with <code>verify: true</code> also checks
+            installed skills against <code>musyskills.json</code>. Use it in a repository where you write skills, or in
+            a project that installs them:
+          </p>
+        </div>
+        <Output class="mt-5">{`- uses: actions/checkout@v4
+- uses: ahmadammarm/musyskills@v2
+  with:
+    path: skills        # folders to lint; '' to skip
+    verify: true        # also run musyskills verify`}</Output>
+        <div class="doc">
+          <p>
+            It runs the musyskills version written in <code>musyskills.json</code>, or the latest 2.x when there is
+            none. Set <code>version</code> to pin another, and <code>working-directory</code> if the project is not at
+            the repository root.
+          </p>
+        </div>
+
         <!-- Other ways -->
         <div class="doc">
           <h2 id="claude-code-plugin">Claude Code plugin</h2>
@@ -606,7 +683,32 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
           <p>
             Use either the plugin or the CLI for Claude Code, not both, so the same skill is not loaded twice.
           </p>
+        </div>
 
+        <div class="doc">
+          <h2 id="mcp-server">MCP server</h2>
+          <p>
+            For an MCP client without a skills folder, <code>musyskills mcp</code> serves every skill as an MCP prompt,
+            and every skill file as a resource, over stdio. Pick a skill from the client's prompt list, the way you would
+            type a slash command. Add it to Claude Code with:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['claude mcp add musyskills -- npx -y musyskills mcp']} />
+        <div class="doc">
+          <p>Most other clients take a JSON entry like this one:</p>
+        </div>
+        <Output class="mt-5">{`{
+  "mcpServers": {
+    "musyskills": { "command": "npx", "args": ["-y", "musyskills", "mcp"] }
+  }
+}`}</Output>
+        <div class="doc">
+          <p>
+            The server serves the skills bundled with that version of the CLI. It has no tools and changes no files.
+          </p>
+        </div>
+
+        <div class="doc">
           <h2 id="manual-install">Manual install</h2>
           <ol>
             <li>Download or clone the <a href={`${REPO}/tree/main/skills`}>skills folder</a>.</li>
@@ -660,6 +762,7 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
             <tbody>
               <tr><td><code>list</code></td><td>List every available skill with its description.</td></tr>
               <tr><td><code>add &lt;skill...&gt;</code></td><td>Install or update the named skills. Use <code>--all</code> for every skill, or no names to pick from a list.</td></tr>
+              <tr><td><code>add github:owner/repo/path[@ref]</code></td><td>Install a skill from GitHub after you review it, pinned to one commit and a hash.</td></tr>
               <tr><td><code>update</code></td><td>Update every skill musyskills installed, in all tool folders.</td></tr>
               <tr><td><code>install</code></td><td>Install the skills and tools listed in the project's <code>musyskills.json</code>.</td></tr>
               <tr><td><code>verify</code></td><td>Check that installed skills match <code>musyskills.json</code>. Exits <code>1</code> on any difference.</td></tr>
@@ -668,6 +771,7 @@ Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
               <tr><td><code>doctor</code></td><td>Show detected tools, skills folders, and the state of each skill.</td></tr>
               <tr><td><code>new &lt;name&gt;</code></td><td>Start a new skill in <code>./&lt;name&gt;</code> from the template.</td></tr>
               <tr><td><code>lint [path...]</code></td><td>Check skills you wrote: one skill folder, or a folder of them. Exits <code>1</code> on any problem.</td></tr>
+              <tr><td><code>mcp</code></td><td>Serve every skill as an MCP prompt over stdio.</td></tr>
             </tbody>
           </table></div>
           <div class="table-scroll"><table>
