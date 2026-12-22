@@ -1,0 +1,839 @@
+---
+import Base from '../../layouts/Base.astro';
+import BlurText from '../../components/BlurText.astro';
+import Command from '../../components/Command.astro';
+import Output from '../../components/Output.astro';
+import { REPO, VERSION, toolLabels, toolNames, tools } from '../../lib/site';
+import { localeUrl } from '../../i18n/ui';
+
+const toc = [
+  {
+    group: 'Memulai',
+    items: [
+      { id: 'what-is-musyskills', title: 'Apa itu Musyskills' },
+      { id: 'requirements', title: 'Kebutuhan' },
+      { id: 'quick-start', title: 'Mulai cepat' },
+    ],
+  },
+  {
+    group: 'Pemasangan',
+    items: [
+      { id: 'first-install', title: 'Pemasangan pertama' },
+      { id: 'install-with-the-cli', title: 'Pasang skill dengan CLI' },
+      { id: 'choose-a-tool', title: 'Pilih tool' },
+      { id: 'project-or-global', title: 'Proyek atau global' },
+      { id: 'claude-profiles', title: 'Profil Claude Code' },
+      { id: 'where-skills-go', title: 'Lokasi skill' },
+    ],
+  },
+  { group: 'Penggunaan', items: [{ id: 'use-a-skill', title: 'Memakai skill' }] },
+  {
+    group: 'Perawatan',
+    items: [
+      { id: 'check-your-install', title: 'Periksa pemasangan' },
+      { id: 'update', title: 'Update' },
+      { id: 'your-edits-are-kept', title: 'Perubahan Anda tetap aman' },
+      { id: 'share-with-your-team', title: 'Berbagi dengan tim' },
+      { id: 'remove', title: 'Menghapus' },
+    ],
+  },
+  {
+    group: 'Buat dan bagikan',
+    items: [
+      { id: 'write-your-own-skill', title: 'Tulis skill sendiri' },
+      { id: 'skills-from-github', title: 'Skill dari GitHub' },
+      { id: 'github-action', title: 'GitHub Action' },
+    ],
+  },
+  {
+    group: 'Cara lain memasang',
+    items: [
+      { id: 'claude-code-plugin', title: 'Plugin Claude Code' },
+      { id: 'mcp-server', title: 'Server MCP' },
+      { id: 'manual-install', title: 'Pemasangan manual' },
+    ],
+  },
+  {
+    group: 'Bantuan',
+    items: [
+      { id: 'troubleshooting', title: 'Pemecahan masalah' },
+      { id: 'command-reference', title: 'Referensi perintah' },
+    ],
+  },
+];
+const app = '~/projects/my-app';
+---
+
+<Base title="Dokumentasi" description="Pasang skill Musyskills untuk pertama kali, pakai bersama coding agent Anda, jaga agar tetap terbaru, dan hapus saat tidak diperlukan. Mencakup CLI npm, plugin Claude Code, dan pemasangan manual.">
+  <div class="container-site">
+    <div class="grid grid-cols-1 gap-12 py-12 sm:py-14 lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-16 lg:py-16">
+      <article class="min-w-0">
+        <BlurText text="Dokumentasi" class="text-[clamp(2rem,1.7rem+1.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.04em]" />
+        <p class="mt-4 max-w-[42rem] text-[16px] leading-7 text-muted">
+          Semua hal, dari pemasangan pertama sampai menghapus skill terakhir. Kalau hanya butuh versi singkatnya, baca{' '}
+          <a href="#quick-start" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Mulai cepat</a>.
+        </p>
+
+        <details class="group mt-8 rounded-lg border border-line lg:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-medium [&::-webkit-details-marker]:hidden">
+            Di halaman ini
+            <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">↓</span>
+          </summary>
+          <nav aria-label="Di halaman ini" class="border-t border-line px-4 py-3">
+            {
+              toc.map((section) => (
+                <div class="py-1.5">
+                  <p class="font-mono text-[11.5px] tracking-[0.08em] text-muted uppercase">{section.group}</p>
+                  <ul class="mt-1.5 grid gap-1 text-[14px]">
+                    {section.items.map((item) => (
+                      <li>
+                        <a href={`#${item.id}`} class="text-fg hover:underline">
+                          {item.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            }
+          </nav>
+        </details>
+
+        <!-- Getting started -->
+        <div class="doc">
+          <h2 id="what-is-musyskills">Apa itu Musyskills</h2>
+          <p>
+            Musyskills (Must be Yours Skills) adalah kumpulan skill agent untuk developer dan tim yang merilis software
+            bersama mereka, dikelompokkan dalam empat paket: pengembangan, pemasaran, produk, dan dukungan. Satu skill
+            adalah satu file Markdown, <code>SKILL.md</code>, yang mengajari coding agent Anda sebuah alur kerja: apa yang
+            diperiksa lebih dulu, langkah apa yang diikuti, dan aturan apa yang tidak boleh dilanggar. Agent membaca skill
+            saat permintaan Anda cocok dengannya, atau saat Anda memanggilnya dengan nama, lalu mengikuti langkah yang sama
+            setiap kali.
+          </p>
+          <p>
+            Skill bisa dipakai di Claude Code, Codex, Cursor, dan Antigravity. Setiap tool mencari skill di foldernya
+            sendiri, dan CLI <code>musyskills</code> menaruhnya di sana untuk Anda.
+          </p>
+
+          <h2 id="requirements">Kebutuhan</h2>
+          <ul>
+            <li><strong>Node.js 24 atau lebih baru</strong> untuk CLI. Cek dengan <code>node -v</code>. CLI tidak punya dependensi lain.</li>
+            <li>Folder proyek, atau tidak perlu apa-apa jika Anda memasang untuk user Anda dengan <code>--global</code>.</li>
+            <li>Salah satu tool yang didukung: Claude Code, Codex, Cursor, atau Antigravity.</li>
+          </ul>
+          <p>
+            Plugin Claude Code dan pemasangan manual tidak butuh Node.js. Skill sudah dibundel di dalam paket npm, jadi
+            setelah npx mengunduhnya, pemasangan skill bisa dilakukan secara offline.
+          </p>
+
+          <h2 id="quick-start">Mulai cepat</h2>
+          <p>Empat langkah dari nol sampai skill siap dipakai.</p>
+        </div>
+
+        <ol class="mt-6 grid gap-6">
+          <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
+            <span class="grid size-8 place-items-center rounded-full border border-line font-mono text-[13px]">1</span>
+            <div class="min-w-0">
+              <h3 class="pt-1 text-[16px] font-semibold tracking-[-0.01em]">Cek Node.js</h3>
+              <p class="mt-1.5 text-[15px] leading-7 text-muted">Versinya harus 24 atau lebih baru.</p>
+              <Command class="mt-3" lines={['node -v']} />
+            </div>
+          </li>
+          <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
+            <span class="grid size-8 place-items-center rounded-full border border-line font-mono text-[13px]">2</span>
+            <div class="min-w-0">
+              <h3 class="pt-1 text-[16px] font-semibold tracking-[-0.01em]">Buka proyek Anda</h3>
+              <p class="mt-1.5 text-[15px] leading-7 text-muted">Masuk ke folder tempat agent Anda bekerja.</p>
+              <Command class="mt-3" lines={['cd ~/projects/my-app']} />
+            </div>
+          </li>
+          <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
+            <span class="grid size-8 place-items-center rounded-full border border-line font-mono text-[13px]">3</span>
+            <div class="min-w-0">
+              <h3 class="pt-1 text-[16px] font-semibold tracking-[-0.01em]">Pasang skill</h3>
+              <p class="mt-1.5 text-[15px] leading-7 text-muted">
+                Pasang semua skill, atau sebutkan hanya yang Anda mau. CLI mendeteksi tool yang dipakai proyek dan
+                memasang ke folder masing-masing.
+              </p>
+              <Command class="mt-3" lines={['npx musyskills add --all']} />
+            </div>
+          </li>
+          <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
+            <span class="grid size-8 place-items-center rounded-full border border-line font-mono text-[13px]">4</span>
+            <div class="min-w-0">
+              <h3 class="pt-1 text-[16px] font-semibold tracking-[-0.01em]">Buka sesi agent baru dan pakai skill</h3>
+              <p class="mt-1.5 text-[15px] leading-7 text-muted">
+                Buka sesi baru agar agent memuat skill, lalu minta pekerjaannya atau panggil skill dengan namanya.
+              </p>
+              <Command class="mt-3" prompt="" lines={['/code-changes-review']} />
+            </div>
+          </li>
+        </ol>
+
+        <!-- Install -->
+        <div class="doc">
+          <h2 id="first-install">Pemasangan pertama</h2>
+          <p>
+            CLI-nya adalah paket npm <code>musyskills</code>. Anda tidak perlu memasangnya lebih dulu:
+            <code>npx</code>, yang sudah ikut terpasang bersama Node.js, mengunduhnya saat pertama kali dijalankan. Mulai
+            dengan mengecek versi Node.js Anda:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['node -v']} />
+        <Output class="mt-3">v24.11.0</Output>
+        <div class="doc">
+          <p>
+            Versi apa pun mulai dari <code>v24</code> bisa dipakai. Lalu jalankan CLI sekali. Pada run pertama, npx meminta
+            izin untuk mengunduh <code>musyskills</code>; ketik <code>y</code> lalu tekan Enter. Run berikutnya memakai
+            salinan yang sudah diunduh.
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills --version']} />
+        <Output class="mt-3">{VERSION}</Output>
+        <div class="doc">
+          <p>
+            Kalau nomor versi muncul, CLI sudah berjalan. Jika Anda lebih suka mengetik <code>musyskills</code> tanpa
+            <code>npx</code>, pasang secara global. Semua perintah di halaman ini lalu bisa dipakai tanpa awalan
+            <code>npx</code>:
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npm install -g musyskills']} />
+          <Command lines={['musyskills --version']} />
+        </div>
+        <div class="doc">
+          <p>
+            Dengan pemasangan global, update CLI-nya sendiri dengan <code>npm install -g musyskills@latest</code> sebelum
+            menjalankan <code>musyskills update</code>.
+          </p>
+
+          <h2 id="install-with-the-cli">Pasang skill dengan CLI</h2>
+          <p>Lihat dulu semua skill beserta kategori dan deskripsi singkatnya:</p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills list']} />
+        <Output class="mt-3">{`adr-writer             development  Record an architecture decision as a numbered Architecture Decision Record (ADR) in the...
+apply-review-feedback  development  Implement fixes for existing code review comments or requested changes on a pull reques...
+changelog-entry        development  Write entries for the current changes under the [Unreleased] section of the changelog, ...
+code-changes-review    development  Review modified or staged code for correctness, security, readability, DRY-ness, perfor...
+debug-investigate      development  Diagnose a bug, failing test, crash, flaky test, or wrong output by reproducing it, gat...
+dependency-upgrade     development  Upgrade outdated or named dependencies safely.
+explain-changes        development  Summarize and explain the current uncommitted or unpushed code changes in a repository,...
+onboarding-guide       development  Explore a codebase and write ONBOARDING.md for new contributors, covering prerequisites...
+pr-draft               development  Prepare or update a pull request title and description for the current branch's changes...
+prd-generator          development  Generate a structured Product Requirements Document (PRD) by interviewing the user abou...
+project-explanation    development  Understand a project comprehensively and explain it clearly to the user.
+push-to-origin         development  Reviews uncommitted changes, excludes files that shouldn't be committed, creates a well...
+release                development  Cut a new release from the changes recorded under [Unreleased] in CHANGELOG.md.
+security-check         development  Run a read-only security review of the current changes (the default) or the whole repos...
+write-tests            development  Write tests for the current changes, or for a named file or function, using the project...
+landing-copy           marketing    Write or rewrite landing page copy (headline, subheadline, feature sections, social pro...
+release-announcement   marketing    Turn a released version's changelog entries into ready-to-edit announcement drafts (a b...
+seo-meta               marketing    Write or fix the page title, meta description, canonical URL, Open Graph tags, and X (T...
+feedback-triage        product      Group a batch of user feedback (GitHub issues, support tickets, survey answers, app rev...
+meeting-to-tasks       product      Turn meeting notes or a transcript into a clear list of decisions, action items with ow...
+user-stories           product      Break a PRD, feature brief, or epic into small, independent user stories with Given/Whe...
+docs-from-code         support      Write or update user-facing documentation (usage guides, command and option references,...
+faq-from-issues        support      Build or update an FAQ from questions users really ask in closed GitHub issues, discuss...`}</Output>
+        <div class="doc">
+          <p>Lalu pasang satu skill, beberapa, atau semuanya:</p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills add pr-draft']} />
+          <Command lines={['npx musyskills add pr-draft push-to-origin release']} />
+          <Command lines={['npx musyskills add --all']} />
+        </div>
+        <div class="doc">
+          <p>
+            Tidak yakin dengan namanya? Jalankan <code>npx musyskills add</code> tanpa nama di terminal. CLI menampilkan
+            skill per kategori dengan nomor, lalu menanyakan mana yang mau dipasang. Jawab dengan nomor, rentang seperti
+            <code>1-3</code>, nama skill, kategori seperti <code>development</code>, atau <code>all</code>, dipisahkan
+            koma.
+          </p>
+          <p>
+            Skill dikelompokkan dalam paket per kategori. Pasang satu paket utuh dengan <code>--pack</code>, sendiri atau
+            bersama skill yang disebut namanya, dan lihat isi sebuah paket dengan <code>list --pack</code>:
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills add --pack development']} />
+          <Command lines={['npx musyskills list --pack development']} />
+        </div>
+        <div class="doc">
+          <p>CLI menampilkan tool yang terdeteksi dan apa yang dilakukannya di setiap folder:</p>
+        </div>
+        <Output class="mt-5">{`Detected: claude
+
+${app}/.claude/skills (claude)
+  installed pr-draft
+  installed push-to-origin`}</Output>
+        <div class="doc">
+          <p>
+            Menjalankan <code>add</code> lagi aman. Skill yang sudah terbaru dilaporkan sebagai <code>unchanged</code>,
+            dan salinan lama diganti dengan versi dari CLI ini.
+          </p>
+
+          <h2 id="choose-a-tool">Pilih tool</h2>
+          <p>
+            Tanpa <code>--tool</code>, CLI mencari file yang dibuat oleh setiap tool di proyek, lalu memasang untuk semua
+            tool yang ditemukan:
+          </p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Tool</th><th>Terdeteksi jika proyek punya</th></tr></thead>
+            <tbody>
+              {toolNames.map((t) => (
+                <tr>
+                  <td class="text-fg">{toolLabels[t]}</td>
+                  <td>{tools[t].markers.map((m, i) => <>{i > 0 && ' atau '}<code>{m}</code></>)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <p>
+            Jika tidak ada yang ditemukan, CLI menanyakan tool mana yang dipakai saat dijalankan di terminal, dan memakai
+            Claude Code jika tidak. Untuk memilih sendiri, gunakan <code>--tool</code>. Ulangi flag-nya, atau pisahkan nama
+            dengan koma, untuk beberapa tool:
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills add --all --tool cursor']} />
+          <Command lines={['npx musyskills add --all --tool claude,codex']} />
+        </div>
+
+        <div class="doc">
+          <h2 id="project-or-global">Proyek atau global</h2>
+          <p>
+            Secara default, skill dipasang ke proyek saat ini, jadi hanya berlaku di sana dan bisa di-commit bersama
+            kodenya. Tambahkan <code>--global</code> untuk memasang di level user, sehingga semua proyek di komputer ini
+            ikut mendapatkannya:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills add --all --global --tool claude']} />
+        <div class="doc">
+          <p>
+            Dengan <code>--global</code>, deteksi dilakukan di folder home Anda, bukan di proyek. Pakai flag yang sama
+            dengan <code>update</code>, <code>remove</code>, dan <code>doctor</code> untuk mengelola skill global.
+          </p>
+
+          <h2 id="claude-profiles">Profil Claude Code</h2>
+          <p>
+            Sebagian orang memakai beberapa setup Claude Code terpisah, misalnya <code>~/.claude-work</code> dan
+            <code>~/.claude-personal</code> di samping <code>~/.claude</code> bawaan, dan menjalankan masing-masing dengan
+            <code>CLAUDE_CONFIG_DIR</code>. Pemasangan Claude global akan menanyakan apakah Anda punya lebih dari yang
+            bawaan. Jawab <code>n</code> untuk memakai <code>~/.claude</code>, atau <code>y</code> untuk memilih profil:
+            pilih dengan nomor, atau ketik bagian setelah <code>claude-</code>. Pisahkan beberapa pilihan dengan koma.
+          </p>
+        </div>
+        <Output class="mt-5">{`$ npx musyskills add --all --global --tool claude
+Do you use more than the default Claude (~/.claude)? (y/N) y
+Claude profiles in your home folder:
+  1) claude           ~/.claude
+  2) claude-personal  ~/.claude-personal
+  3) claude-work      ~/.claude-work
+Pick numbers, or type the name after "claude-". Separate several with commas.
+claude-work,personal`}</Output>
+        <div class="doc">
+          <p>
+            Perintah itu memasang ke <code>~/.claude-work/skills/</code> dan <code>~/.claude-personal/skills/</code>. Untuk
+            melewati pertanyaan itu, misalnya di dalam skrip, berikan profilnya dengan <code>--profile</code>. Pakai
+            <code>default</code> untuk <code>~/.claude</code>:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills add --all --global --profile work,personal']} />
+        <div class="doc">
+          <p>
+            Tanpa terminal dan tanpa <code>--profile</code>, skill dipasang ke <code>~/.claude</code>. Jika
+            <code>CLAUDE_CONFIG_DIR</code> diset, misalnya di dalam profil yang sedang berjalan, folder itu yang dipakai dan
+            tidak ada pertanyaan. <code>update --global</code> dan <code>doctor --global</code> mencakup semua profil yang
+            ditemukan. Pemasangan di proyek tidak terpengaruh: selalu masuk ke <code>.claude/skills/</code> milik proyek.
+          </p>
+
+          <h2 id="where-skills-go">Lokasi skill</h2>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Tool</th><th>Proyek</th><th>Global</th></tr></thead>
+            <tbody>
+              {toolNames.map((t) => (
+                <tr>
+                  <td class="text-fg">{toolLabels[t]}</td>
+                  <td><code>{tools[t].project}/</code></td>
+                  <td><code>~/{tools[t].global}/</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <p>
+            Setiap skill adalah sebuah folder berisi <code>SKILL.md</code>, misalnya
+            <code>.claude/skills/pr-draft/SKILL.md</code>. Di Windows, <code>~</code> adalah folder user Anda, seperti
+            <code>C:\Users\you</code>. Codex dan Antigravity berbagi <code>.agents/skills/</code> di proyek, jadi sebuah
+            skill cukup dipasang sekali di sana.
+          </p>
+
+          <!-- Use -->
+          <h2 id="use-a-skill">Memakai skill</h2>
+          <p>Agent memuat skill saat sesi dimulai, jadi buka sesi baru setelah memasang. Setelah itu ada dua cara:</p>
+          <ul>
+            <li>
+              <strong>Minta pekerjaannya.</strong> Deskripsi setiap skill mencantumkan permintaan yang ditanganinya.
+              "Review perubahan saya sebelum commit" menjalankan <code>code-changes-review</code>, dan "commit dan push
+              ini" menjalankan <code>push-to-origin</code>.
+            </li>
+            <li>
+              <strong>Panggil dengan nama.</strong> Ketik <code>/</code> dan nama skill, bisa diikuti input yang diharapkan
+              skill. Setiap halaman skill di situs ini menunjukkan cara pakainya.
+            </li>
+          </ul>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command prompt="" lines={['/pr-draft']} />
+          <Command prompt="" lines={['/push-to-origin "fix: handle empty config"']} />
+          <Command prompt="" lines={['/prd-generator team invitations']} />
+        </div>
+        <div class="doc">
+          <p>
+            Skill yang mengubah sesuatu di luar mesin Anda, seperti <code>push-to-origin</code> dan <code>release</code>,
+            selalu menunjukkan dulu apa yang akan dilakukan dan menunggu konfirmasi Anda.
+            <a href={localeUrl('id', '#skills')}>Lihat semua skill</a> untuk mengetahui fungsi masing-masing.
+          </p>
+
+          <!-- Maintain -->
+          <h2 id="check-your-install">Periksa pemasangan</h2>
+          <p><code>doctor</code> menampilkan tool yang terdeteksi, setiap folder skill yang ditemukan, dan status setiap skill:</p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills doctor']} />
+        <Output class="mt-3">{`musyskills ${VERSION} (project: ${app})
+Detected tools: claude
+
+${app}/.claude/skills (claude)
+  pr-draft: modified
+  push-to-origin: current`}</Output>
+
+        <div class="doc">
+          <h2 id="update">Update</h2>
+          <p>
+            <code>update</code> menaikkan semua skill yang dipasang musyskills ke versi CLI. Pakai <code>@latest</code>
+            agar npx tidak memakai ulang salinan CLI lama dari cache:
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills@latest update']} />
+          <Command lines={['npx musyskills@latest update --global']} />
+        </div>
+        <Output class="mt-3">{`${app}/.claude/skills (claude)
+  updated pr-draft
+  unchanged push-to-origin`}</Output>
+        <div class="doc">
+          <p>
+            <code>update</code> memeriksa folder semua tool yang didukung, jadi tidak perlu <code>--tool</code>. Perintah
+            ini hanya menyentuh proyek, atau hanya folder user Anda dengan <code>--global</code>. Jika tidak menemukan apa
+            pun, ia mencetak <code>No skills installed by musyskills were found.</code>
+          </p>
+
+          <h2 id="your-edits-are-kept">Perubahan Anda tetap aman</h2>
+          <p>
+            Anda boleh mengedit <code>SKILL.md</code> yang sudah terpasang agar sesuai dengan tim Anda. musyskills
+            menyimpan catatan di setiap folder skill, <code>.musyskills.json</code>, berisi versi dan sidik jari
+            (fingerprint) setiap skill yang dipasangnya. Sebelum mengubah apa pun, ia membandingkan file dengan catatan
+            itu:
+          </p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Status</th><th>Arti</th><th>add dan update</th><th>remove</th></tr></thead>
+            <tbody>
+              <tr><td><code>current</code></td><td>Sama dengan versi ini</td><td>Dibiarkan</td><td>Dihapus</td></tr>
+              <tr><td><code>outdated</code></td><td>Tidak diubah sejak dipasang, ada versi lebih baru</td><td>Di-update</td><td>Dihapus</td></tr>
+              <tr><td><code>modified</code></td><td>Anda mengeditnya setelah dipasang</td><td>Dilewati</td><td>Dilewati</td></tr>
+              <tr><td><code>foreign</code></td><td>Folder yang tidak dipasang oleh musyskills</td><td>Dilewati</td><td>Dilewati</td></tr>
+            </tbody>
+          </table></div>
+          <p>Skill yang dilewati ditampilkan beserta alasannya:</p>
+        </div>
+        <Output class="mt-5">{`${app}/.claude/skills (claude)
+  skipped pr-draft: was edited after install (use --force to overwrite)`}</Output>
+        <div class="doc">
+          <p>
+            Untuk melihat persis apa yang Anda ubah, bandingkan salinan Anda dengan salinan di versi ini:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills diff pr-draft']} />
+        <Output class="mt-3">{`${app}/.claude/skills
+--- installed/SKILL.md
++++ musyskills 2.2.0/SKILL.md
+@@ -82,4 +82,3 @@
+ 4. **Testing Notes** — How the change was tested, or a note if testing is not applicable.
+ 5. **Breaking Changes** — If applicable, describe what breaks and what consumers of this code need to do.
+ 6. **Related Issues** — Links to relevant issues or tickets if provided by the user. Omit if none.
+-my team note`}</Output>
+        <div class="doc">
+          <p>
+            Untuk mengganti salinan yang sudah Anda edit dengan versi rilis, tambahkan <code>--force</code>. Simpan dulu
+            salinan perubahan Anda jika ingin memakainya lagi.
+          </p>
+          <h3>Tambahkan aturan proyek tanpa mengedit skill</h3>
+          <p>
+            Cara yang lebih baik untuk menyesuaikan skill dengan tim Anda adalah file <code>SKILL.local.md</code> di samping
+            <code>SKILL.md</code>-nya, misalnya <code>.claude/skills/pr-draft/SKILL.local.md</code>. Setiap skill
+            Musyskills membaca file itu lebih dulu; aturannya menambah isi skill dan menang jika bertentangan. musyskills
+            tidak pernah menganggapnya sebagai editan, tetap menyimpannya saat meng-update skill, dan tidak menghapus skill
+            yang memilikinya kecuali Anda menambahkan <code>--force</code>. Jadi aturan Anda tetap ada, sementara skill
+            terus mendapat perbaikan.
+          </p>
+
+          <h2 id="share-with-your-team">Berbagi dengan tim</h2>
+          <p>
+            Di proyek, <code>add</code> juga menulis <code>musyskills.json</code> di root proyek. File ini mencatat skill,
+            tool, dan versi musyskills, jadi seluruh tim bekerja dari daftar yang sama. Commit file ini. Tambahkan
+            <code>--no-save</code> untuk memasang tanpa mencatat.
+          </p>
+        </div>
+        <Output class="mt-5">{`{
+  "version": "2.2.0",
+  "tools": [
+    "claude"
+  ],
+  "skills": {
+    "pr-draft": {},
+    "push-to-origin": {}
+  }
+}`}</Output>
+        <div class="doc">
+          <p>Ada dua cara untuk membagikan skill-nya sendiri.</p>
+          <h3>Commit skill-nya</h3>
+          <p>
+            Skill adalah file biasa. Commit folder skill, termasuk <code>.musyskills.json</code>, dan semua orang yang
+            meng-clone repositori ikut mendapatkannya. Nantinya siapa pun bisa menjalankan
+            <code>npx musyskills@latest update</code> lalu meng-commit hasilnya; <code>update</code> juga menaikkan versi
+            di <code>musyskills.json</code>.
+          </p>
+        </div>
+        <Command class="mt-5" lines={['git add musyskills.json .claude/skills', 'git commit -m "chore: add musyskills skills"']} />
+        <div class="doc">
+          <h3>Pasang dari musyskills.json</h3>
+          <p>
+            Atau, jangan masukkan skill ke git dan biarkan setiap orang memasangnya sendiri. Abaikan folder skill tetapi
+            pertahankan aturan proyek <code>SKILL.local.md</code>, agar tetap dibagikan:
+          </p>
+        </div>
+        <Output class="mt-5">{`# .gitignore
+.claude/skills/*
+!.claude/skills/*/
+.claude/skills/*/*
+!.claude/skills/*/SKILL.local.md`}</Output>
+        <div class="doc">
+          <p>Setelah clone, satu perintah memasang semua skill yang tercantum untuk semua tool yang tercantum:</p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills@2.2.0 install']} />
+        <Output class="mt-3">{`${app}/.claude/skills (claude)
+  installed pr-draft
+  installed push-to-origin`}</Output>
+        <div class="doc">
+          <p>
+            Pakai versi yang tertulis di <code>musyskills.json</code>. Jika berbeda dengan CLI yang Anda jalankan,
+            musyskills berhenti dan mencetak perintah yang tepat untuk dipakai, jadi tidak ada yang tidak sengaja memasang
+            versi lain.
+          </p>
+          <h3>Cek di CI</h3>
+          <p>
+            <code>verify</code> memastikan setiap skill di <code>musyskills.json</code> terpasang, terbaru, dan tidak
+            diedit. Perintah ini mencetak satu baris per masalah dan keluar dengan kode <code>1</code>, jadi job CI gagal
+            saat skill tidak lagi sesuai:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills@2.2.0 verify']} />
+        <Output class="mt-3">{`OK: 2 skills match musyskills.json in 1 folder.`}</Output>
+        <div class="doc">
+          <p>Di GitHub Actions, setelah langkah install jika skill tidak di-commit:</p>
+        </div>
+        <Output class="mt-5">{`- uses: actions/setup-node@v4
+  with:
+    node-version: 24
+- run: npx musyskills@2.2.0 install
+- run: npx musyskills@2.2.0 verify`}</Output>
+        <div class="doc">
+          <p>
+            Atau pakai <a href="#github-action">GitHub Action Musyskills</a> dengan <code>verify: true</code>.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="remove">Menghapus</h2>
+          <p>Sebutkan skill yang mau dihapus. Hanya skill yang dipasang musyskills, dan tidak Anda edit, yang dihapus:</p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills remove pr-draft']} />
+          <Command lines={['npx musyskills remove release --global --tool antigravity']} />
+        </div>
+        <div class="doc">
+          <p>
+            Untuk menghapus semuanya, sebutkan setiap skill dengan namanya, sesuai yang ditampilkan
+            <code>npx musyskills list</code>. Saat skill terakhir di sebuah folder dihapus, <code>.musyskills.json</code>
+            ikut dihapus. Tambahkan <code>--force</code> untuk ikut menghapus skill yang sudah Anda edit.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="write-your-own-skill">Tulis skill sendiri</h2>
+          <p>
+            Mulai skill baru dari template Musyskills. <code>new</code> membuat folder berisi <code>SKILL.md</code> di
+            direktori saat ini. Tambahkan <code>--category</code> (<code>development</code>, <code>marketing</code>,
+            <code>product</code>, atau <code>support</code>; default-nya <code>development</code>) dan
+            <code>--reference</code> untuk sekaligus membuat <code>REFERENCE.md</code> bagi checklist panjang dan
+            sumbernya:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills new release-notes --category marketing --reference']} />
+        <Output class="mt-3">{`Created release-notes/SKILL.md
+Created release-notes/REFERENCE.md
+Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
+        <div class="doc">
+          <p>
+            Isi setiap bagian, lalu periksa skill dengan <code>lint</code>. Perintah ini menjalankan pemeriksaan yang sama
+            dengan repositori Musyskills: frontmatter dan kategori, bagian-bagian wajib, setiap file referensi disebut di
+            <code>SKILL.md</code>, dan slash command merujuk ke skill yang benar-benar ada. Arahkan ke satu skill atau ke
+            folder berisi beberapa skill:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills lint release-notes']} />
+        <Output class="mt-3">{`OK: 1 skill checked.`}</Output>
+        <div class="doc">
+          <p>
+            Setiap masalah dicetak sebagai <code>skill/file: message</code> dan perintah keluar dengan kode
+            <code>1</code>. Jika skill Anda saling menyebut slash command dan berada di folder berbeda, berikan folder
+            lainnya dengan <code>--known &lt;dir&gt;</code>.
+          </p>
+          <p>
+            Lebih suka formulir? <a href={localeUrl('id', 'builder/')}>Skill builder</a> menulis <code>SKILL.md</code> dan
+            <code>REFERENCE.md</code> opsional di browser Anda, dan memeriksanya dengan aturan yang sama saat Anda mengetik.
+            Tidak ada yang dikirim ke mana pun; salin atau unduh hasilnya.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="skills-from-github">Skill dari GitHub</h2>
+          <p>
+            Pasang skill yang dipublikasikan orang lain dengan menyebut foldernya di GitHub. Tambahkan <code>@</code> dan
+            sebuah tag, branch, atau commit untuk memilih versi; tanpa itu, branch default yang dipakai:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills add github:acme/skills/skills/haiku-commit@v1.0.0']} />
+        <div class="doc">
+          <p>
+            Skill adalah instruksi yang akan diikuti agent Anda, jadi musyskills memperlakukan skill dari GitHub seperti
+            kode dari internet. Sebelum menulis apa pun, musyskills:
+          </p>
+          <ul>
+            <li>mengunci ref ke satu commit, dan hanya mengunduh file teks (maksimal 50 file dan 1 MB);</li>
+            <li>
+              memindai file untuk tanda bahaya: unduhan yang langsung dialirkan ke shell, pembacaan kunci SSH atau
+              kredensial, URL yang mengumpulkan data, karakter Unicode tersembunyi, blob panjang yang di-encode, dan
+              instruksi untuk tidak bertanya kepada Anda atau mengabaikan instruksi sebelumnya;
+            </li>
+            <li>menampilkan peringatan, daftar file, dan seluruh isi <code>SKILL.md</code>;</li>
+            <li>meminta Anda mengetik nama skill untuk memasangnya. Jawaban lain membatalkan pemasangan.</li>
+          </ul>
+          <p>
+            Pemindaian ini menangkap trik yang umum, bukan semuanya: tetap baca skill-nya. Di proyek,
+            <code>musyskills.json</code> mencatat sumber, commit, dan hash dari file-filenya:
+          </p>
+        </div>
+        <Output class="mt-5">{`"haiku-commit": {
+  "source": "github:acme/skills/skills/haiku-commit",
+  "commit": "9f1c2e…",
+  "hash": "4b7d0a…"
+}`}</Output>
+        <div class="doc">
+          <p>
+            <code>install</code> mengunduh commit yang persis sama dan menolaknya jika file tidak lagi cocok dengan hash.
+            <code>verify</code> memeriksa hash tanpa jaringan. <code>update</code> tidak pernah memindahkan pin: untuk
+            pindah ke versi baru, jalankan <code>add</code> lagi dengan ref baru lalu review skill-nya. Skill dari GitHub
+            tidak boleh memakai nama skill bawaan. Untuk repositori privat, atau untuk menghindari rate limit GitHub, set
+            <code>GITHUB_TOKEN</code>; token ini hanya dikirim ke GitHub.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="github-action">GitHub Action</h2>
+          <p>
+            Musyskills Action menjalankan <code>lint</code> pada skill Anda, dan dengan <code>verify: true</code> juga
+            memeriksa skill yang terpasang terhadap <code>musyskills.json</code>. Pakai di repositori tempat Anda menulis
+            skill, atau di proyek yang memasangnya:
+          </p>
+        </div>
+        <Output class="mt-5">{`- uses: actions/checkout@v4
+- uses: ahmadammarm/musyskills@v2
+  with:
+    path: skills        # folders to lint; '' to skip
+    verify: true        # also run musyskills verify`}</Output>
+        <div class="doc">
+          <p>
+            Action ini menjalankan versi musyskills yang tertulis di <code>musyskills.json</code>, atau versi 2.x terbaru
+            jika tidak ada. Set <code>version</code> untuk mengunci versi lain, dan <code>working-directory</code> jika
+            proyek tidak berada di root repositori.
+          </p>
+        </div>
+
+        <!-- Other ways -->
+        <div class="doc">
+          <h2 id="claude-code-plugin">Plugin Claude Code</h2>
+          <p>
+            Di Claude Code, Anda bisa memasang semua skill sebagai satu plugin, tanpa CLI. Jalankan perintah ini di dalam
+            Claude Code:
+          </p>
+        </div>
+        <Command class="mt-5" prompt="" lines={['/plugin marketplace add ahmadammarm/musyskills', '/plugin install musyskills@musyskills']} />
+        <div class="doc">
+          <p>
+            Skill dari plugin memakai namespace: panggil sebagai <code>/musyskills:pr-draft</code>. Bentuk pendek
+            <code>/pr-draft</code> juga bisa dipakai selama tidak ada perintah lain dengan nama itu. Dapatkan rilis baru
+            dengan perintah pertama di bawah, atau aktifkan auto-update di <code>/plugin</code> &gt; Marketplaces. Dua
+            perintah lainnya menghapus plugin dan marketplace-nya.
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command prompt="" lines={['/plugin marketplace update musyskills']} />
+          <Command prompt="" lines={['/plugin uninstall musyskills@musyskills']} />
+          <Command prompt="" lines={['/plugin marketplace remove musyskills']} />
+        </div>
+        <div class="doc">
+          <p>
+            Untuk Claude Code, pakai plugin atau CLI saja, jangan keduanya, agar skill yang sama tidak dimuat dua kali.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="mcp-server">Server MCP</h2>
+          <p>
+            Untuk client MCP yang tidak punya folder skill, <code>musyskills mcp</code> menyajikan setiap skill sebagai
+            prompt MCP, dan setiap file skill sebagai resource, lewat stdio. Pilih skill dari daftar prompt di client,
+            seperti saat Anda mengetik slash command. Tambahkan ke Claude Code dengan:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['claude mcp add musyskills -- npx -y musyskills mcp']} />
+        <div class="doc">
+          <p>Sebagian besar client lain menerima entri JSON seperti ini:</p>
+        </div>
+        <Output class="mt-5">{`{
+  "mcpServers": {
+    "musyskills": { "command": "npx", "args": ["-y", "musyskills", "mcp"] }
+  }
+}`}</Output>
+        <div class="doc">
+          <p>
+            Server ini menyajikan skill yang dibundel dengan versi CLI tersebut. Server tidak punya tool dan tidak
+            mengubah file apa pun.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="manual-install">Pemasangan manual</h2>
+          <ol>
+            <li>Unduh atau clone <a href={`${REPO}/tree/main/skills`}>folder skills</a>.</li>
+            <li>Salin folder skill yang Anda mau ke folder tool Anda sesuai <a href="#where-skills-go">Lokasi skill</a>, dengan nama file tetap <code>SKILL.md</code>.</li>
+            <li>Buka sesi agent baru.</li>
+          </ol>
+          <p>
+            Misalnya, <code>skills/pr-draft/</code> menjadi <code>.claude/skills/pr-draft/SKILL.md</code>. Skill yang
+            disalin manual tidak tercatat di <code>.musyskills.json</code>, jadi CLI menganggapnya <code>foreign</code>
+            dan tidak menyentuhnya. Untuk mengelolanya dengan CLI nanti, hapus salinan itu lalu jalankan
+            <code>npx musyskills add</code>.
+          </p>
+
+          <!-- Help -->
+          <h2 id="troubleshooting">Pemecahan masalah</h2>
+
+          <h3>Agent tidak melihat skill baru</h3>
+          <p>
+            Buka sesi baru; agent membaca skill saat sesi dimulai. Lalu jalankan <code>npx musyskills doctor</code> untuk
+            memastikan skill ada di folder yang dibaca tool Anda. Jika ternyata terpasang ke tool yang salah, pasang lagi
+            dengan <code>--tool</code>.
+          </p>
+
+          <h3>npm memberi peringatan unsupported engine</h3>
+          <p>
+            Node.js Anda lebih lama dari versi 24. Cek dengan <code>node -v</code> lalu pasang Node.js 24 atau lebih baru
+            dari <a href="https://nodejs.org">nodejs.org</a> atau version manager Anda.
+          </p>
+
+          <h3>"was edited after install"</h3>
+          <p>
+            Anda atau rekan tim mengubah skill itu. musyskills tidak akan menimpanya. Biarkan saja, atau gunakan
+            <code>--force</code> untuk menggantinya dengan versi rilis.
+          </p>
+
+          <h3>"exists but was not installed by musyskills"</h3>
+          <p>
+            Sudah ada folder dengan nama itu, misalnya dari salinan manual. Ganti nama atau hapus folder itu, atau gunakan
+            <code>--force</code> untuk menggantinya.
+          </p>
+
+          <h3>"Unknown skill"</h3>
+          <p>Ada salah ketik di nama skill. Jalankan <code>npx musyskills list</code> untuk melihat nama yang tepat.</p>
+
+          <h3><code>update</code> terus memasang versi lama</h3>
+          <p>npx memakai ulang CLI lama dari cache. Jalankan <code>npx musyskills@latest update</code>.</p>
+
+          <h2 id="command-reference">Referensi perintah</h2>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Perintah</th><th>Fungsi</th></tr></thead>
+            <tbody>
+              <tr><td><code>list</code></td><td>Tampilkan semua skill yang tersedia beserta deskripsinya.</td></tr>
+              <tr><td><code>add &lt;skill...&gt;</code></td><td>Pasang atau update skill yang disebut. Pakai <code>--all</code> untuk semua skill, atau tanpa nama untuk memilih dari daftar.</td></tr>
+              <tr><td><code>add github:owner/repo/path[@ref]</code></td><td>Pasang skill dari GitHub setelah Anda me-review-nya, dikunci ke satu commit dan sebuah hash.</td></tr>
+              <tr><td><code>update</code></td><td>Update semua skill yang dipasang musyskills, di semua folder tool.</td></tr>
+              <tr><td><code>install</code></td><td>Pasang skill dan tool yang tercantum di <code>musyskills.json</code> proyek.</td></tr>
+              <tr><td><code>verify</code></td><td>Pastikan skill yang terpasang cocok dengan <code>musyskills.json</code>. Keluar dengan <code>1</code> jika ada perbedaan.</td></tr>
+              <tr><td><code>diff &lt;skill&gt;</code></td><td>Tampilkan perbedaan skill yang terpasang dengan salinan di versi ini.</td></tr>
+              <tr><td><code>remove &lt;skill...&gt;</code></td><td>Hapus skill yang disebut, yang dipasang oleh musyskills.</td></tr>
+              <tr><td><code>doctor</code></td><td>Tampilkan tool yang terdeteksi, folder skill, dan status setiap skill.</td></tr>
+              <tr><td><code>new &lt;name&gt;</code></td><td>Mulai skill baru di <code>./&lt;name&gt;</code> dari template.</td></tr>
+              <tr><td><code>lint [path...]</code></td><td>Periksa skill yang Anda tulis: satu folder skill, atau folder berisi beberapa skill. Keluar dengan <code>1</code> jika ada masalah.</td></tr>
+              <tr><td><code>mcp</code></td><td>Sajikan setiap skill sebagai prompt MCP lewat stdio.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Opsi</th><th>Fungsi</th></tr></thead>
+            <tbody>
+              <tr><td><code>-t, --tool &lt;name&gt;</code></td><td><code>claude</code>, <code>codex</code>, <code>cursor</code>, atau <code>antigravity</code>. Ulangi atau pisahkan dengan koma untuk beberapa tool.</td></tr>
+              <tr><td><code>-g, --global</code></td><td>Pakai folder user Anda, bukan proyek saat ini.</td></tr>
+              <tr><td><code>-p, --profile &lt;name&gt;</code></td><td>Bersama <code>--global</code>, profil Claude Code: <code>work</code> untuk <code>~/.claude-work</code>, <code>default</code> untuk <code>~/.claude</code>. Ulangi atau pisahkan dengan koma untuk beberapa profil.</td></tr>
+              <tr><td><code>-a, --all</code></td><td>Bersama <code>add</code>, semua skill.</td></tr>
+              <tr><td><code>--pack &lt;name&gt;</code></td><td>Bersama <code>add</code> atau <code>list</code>, semua skill dalam satu kategori. Ulangi atau pisahkan dengan koma untuk beberapa paket.</td></tr>
+              <tr><td><code>--no-save</code></td><td>Bersama <code>add</code> atau <code>remove</code>, biarkan <code>musyskills.json</code> apa adanya.</td></tr>
+              <tr><td><code>--category &lt;c&gt;</code></td><td>Bersama <code>new</code>: <code>development</code>, <code>marketing</code>, <code>product</code>, atau <code>support</code>.</td></tr>
+              <tr><td><code>--reference</code></td><td>Bersama <code>new</code>, sekaligus buat <code>REFERENCE.md</code>.</td></tr>
+              <tr><td><code>--known &lt;dir&gt;</code></td><td>Bersama <code>lint</code>, folder berisi skill lain yang boleh disebut oleh slash command.</td></tr>
+              <tr><td><code>-f, --force</code></td><td>Timpa atau hapus skill yang sudah Anda edit atau yang tidak dipasang oleh musyskills.</td></tr>
+              <tr><td><code>-h, --help</code></td><td>Tampilkan bantuan.</td></tr>
+              <tr><td><code>-v, --version</code></td><td>Tampilkan versi CLI.</td></tr>
+            </tbody>
+          </table></div>
+          <p>
+            CLI keluar dengan kode <code>0</code> jika berhasil, <code>2</code> untuk kesalahan penggunaan seperti skill
+            atau tool yang tidak dikenal, dan <code>1</code> untuk error lainnya.
+          </p>
+        </div>
+      </article>
+
+      <aside class="hidden lg:block">
+        <nav aria-label="Di halaman ini" class="scroll-on-hover sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto pb-6">
+          {
+            toc.map((section, i) => (
+              <div class:list={[i > 0 && 'mt-5']}>
+                <p class="font-mono text-[11.5px] tracking-[0.08em] text-muted uppercase">{section.group}</p>
+                <ul class="mt-2 space-y-1.5 border-l border-line text-[13.5px]">
+                  {section.items.map((item) => (
+                    <li>
+                      <a
+                        href={`#${item.id}`}
+                        class="-ml-px block border-l border-transparent pl-3 text-muted transition-colors hover:border-fg hover:text-fg"
+                      >
+                        {item.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+      </aside>
+    </div>
+  </div>
+</Base>
