@@ -29,7 +29,8 @@ export const CATEGORY_ORDER = ['development', 'marketing', 'product', 'support']
 
 /** Phrases a user would say, taken from the quoted examples in a skill's description. */
 export function triggerPhrases(description: string): string[] {
-  return [...description.matchAll(/["\u201C]([^"\u201D]{3,80})["\u201D]/g)]
+  // Skip a quoted word that names a word rather than a request (`even without the word "push"`).
+  return [...description.matchAll(/(?<!\bword )["\u201C]([^"\u201D]{3,80})["\u201D]/g)]
     .map((m) => m[1].trim().replace(/[,.;:]$/, ''))
     .filter((p, i, all) => all.indexOf(p) === i)
     .slice(0, 6);

@@ -10,14 +10,21 @@ import { getLang, switchUrl, useTranslations } from '../i18n/ui';
 interface Props {
   title?: string;
   description?: string;
+  /** false for pages that exist in one language only (404, changelog): no hreflang links, no language switch. */
+  translated?: boolean;
 }
 
 const lang = getLang(Astro.url);
 const t = useTranslations(lang);
-const { title, description = t('meta.description') } = Astro.props;
+const { title, description = t('meta.description'), translated = true } = Astro.props;
 const fullTitle = title ? `${title} · Musyskills` : t('meta.title');
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const alternates = (['en', 'id'] as const).map((l) => ({ lang: l, href: new URL(switchUrl(Astro.url, l), Astro.site) }));
+const alternates = translated
+  ? [
+      ...(['en', 'id'] as const).map((l) => ({ lang: l as string, href: new URL(switchUrl(Astro.url, l), Astro.site) })),
+      { lang: 'x-default', href: new URL(switchUrl(Astro.url, 'en'), Astro.site) },
+    ]
+  : [];
 ---
 
 <!doctype html>
@@ -65,7 +72,7 @@ const alternates = (['en', 'id'] as const).map((l) => ({ lang: l, href: new URL(
       class="sr-only rounded-md bg-fg px-3 py-2 text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >{t('skip')}</a
     >
-    <Header />
+    <Header translated={translated} />
     <main id="main">
       <slot />
     </main>

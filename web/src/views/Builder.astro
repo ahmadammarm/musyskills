@@ -21,7 +21,7 @@ const sections = [
   { id: 'rules', label: t('builder.rules'), hint: t('builder.rulesHint'), rows: 4 },
   { id: 'output', label: t('builder.output'), hint: t('builder.outputHint'), rows: 3 },
 ] as const;
-const field = 'mt-1.5 w-full rounded-md border border-line bg-bg px-3 py-2 text-[14px] focus:border-line-strong focus:outline-none';
+const field = 'mt-1.5 w-full rounded-md border border-line bg-bg px-3 py-2 text-[14px] focus:border-line-strong';
 const button = 'inline-flex h-9 items-center rounded-md border border-line px-3 text-[13px] font-medium transition-colors hover:border-line-strong hover:bg-subtle disabled:opacity-50';
 ---
 
@@ -165,10 +165,11 @@ const button = 'inline-flex h-9 items-center rounded-md border border-line px-3 
     form.addEventListener('input', update);
     root.querySelector('[data-reset]')!.addEventListener('click', () => {
       form.reset();
+      update();
+      // After update(), which saves the form: the cleared draft must not come back.
       try {
         localStorage.removeItem(STORAGE);
       } catch {}
-      update();
     });
     root.querySelector('[data-copy-skill]')!.addEventListener('click', async (event) => {
       const btn = event.currentTarget as HTMLButtonElement;

@@ -5,6 +5,18 @@ import { lintSkill } from '../../../packages/cli/src/lint.js';
 const LOCAL_LINE =
   "If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.";
 
+/**
+ * A front matter value that YAML reads back exactly: plain when that is safe,
+ * otherwise quoted. Plain text breaks on ": ", " #", a trailing colon, or a
+ * leading indicator such as [ or ".
+ */
+export function yamlScalar(text) {
+  const plain = !/:\s|\s#|:$|^[-?:,[\]{}#&*!|>'"%@`]|^\s|\s$/.test(text);
+  if (plain) return text;
+  if (!/["\\]/.test(text)) return `"${text}"`;
+  return `'${text.replaceAll("'", "''")}'`;
+}
+
 /** Non-empty lines, without a leading bullet or number. */
 const lines = (text = '') =>
   text
@@ -22,8 +34,8 @@ export function buildSkill(v) {
   return [
     '---',
     `name: ${name}`,
-    `description: ${(v.description ?? '').trim().replace(/\s+/g, ' ')}`,
-    `argument-hint: ${(v.hint ?? '').trim()}`,
+    `description: ${yamlScalar((v.description ?? '').trim().replace(/\s+/g, ' '))}`,
+    `argument-hint: ${yamlScalar((v.hint ?? '').trim().replace(/\s+/g, ' '))}`,
     'metadata:',
     `  category: ${v.category}`,
     '---',
@@ -81,8 +93,5 @@ export function formProblems(v, known) {
     (p) => `${p.file}: ${p.message}`,
   );
   if (!(v.name ?? '').trim()) problems.unshift('SKILL.md: name is empty');
-  if (/:\s/.test(v.description ?? '')) {
-    problems.push('SKILL.md: the description contains ": ", which breaks the YAML front matter; reword it');
-  }
   return problems;
 }

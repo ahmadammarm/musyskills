@@ -3,6 +3,7 @@ import Logo from './Logo.astro';
 import { NPM, REPO, VERSION } from '../lib/site';
 import { getLang, languages, localeUrl, switchUrl, useTranslations } from '../i18n/ui';
 
+const { translated = true } = Astro.props as { translated?: boolean };
 const lang = getLang(Astro.url);
 const t = useTranslations(lang);
 const path = Astro.url.pathname;
@@ -40,15 +41,19 @@ const other = lang === 'en' ? 'id' : 'en';
     </nav>
 
     <div class="ml-auto flex items-center gap-1">
-      <a
-        href={switchUrl(Astro.url, other)}
-        hreflang={other}
-        lang={other}
-        class="rounded-md px-2 py-1 font-mono text-[12px] text-muted uppercase transition-colors hover:text-fg"
-        aria-label={`${t('nav.language')}: ${languages[other]}`}
-        title={languages[other]}
-        >{other}</a
-      >
+      {
+        translated && (
+          <a
+            href={switchUrl(Astro.url, other)}
+            hreflang={other}
+            class="rounded-md px-2 py-1 font-mono text-[12px] text-muted uppercase transition-colors hover:text-fg"
+            aria-label={languages[other]}
+            title={languages[other]}
+          >
+            <span lang={other}>{other}</span>
+          </a>
+        )
+      }
       <a
         href={NPM}
         class="hidden rounded-full border border-line px-2.5 py-0.5 font-mono text-[12px] text-muted transition-colors hover:border-line-strong hover:text-fg sm:inline-block"
