@@ -1,0 +1,191 @@
+---
+// The skill builder: a form that writes SKILL.md (and an optional REFERENCE.md)
+// in the browser and checks it with the CLI's own linter (packages/cli/src/lint.js).
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import BlurText from '../components/BlurText.astro';
+import { CATEGORY_ORDER } from '../lib/site';
+import { categoryNames, getLang, useHtmlTranslations, useTranslations } from '../i18n/ui';
+
+const lang = getLang(Astro.url);
+const t = useTranslations(lang);
+const th = useHtmlTranslations(lang);
+const known = (await getCollection('skills')).map((s) => s.id);
+const code = (text: string) => `<code class="font-mono text-[13px] text-fg">${text}</code>`;
+
+const sections = [
+  { id: 'purpose', label: t('builder.purpose'), hint: t('builder.purposeHint'), rows: 3 },
+  { id: 'trigger', label: t('builder.trigger'), hint: t('builder.triggerHint'), rows: 4 },
+  { id: 'preflight', label: t('builder.preflight'), hint: t('builder.preflightHint'), rows: 4 },
+  { id: 'workflow', label: t('builder.workflow'), hint: t('builder.workflowHint'), rows: 8 },
+  { id: 'rules', label: t('builder.rules'), hint: t('builder.rulesHint'), rows: 4 },
+  { id: 'output', label: t('builder.output'), hint: t('builder.outputHint'), rows: 3 },
+] as const;
+const field = 'mt-1.5 w-full rounded-md border border-line bg-bg px-3 py-2 text-[14px] focus:border-line-strong';
+const button = 'inline-flex h-9 items-center rounded-md border border-line px-3 text-[13px] font-medium transition-colors hover:border-line-strong hover:bg-subtle disabled:opacity-50';
+---
+
+<Base title={t('builder.title')} description={t('builder.description')}>
+  <div class="container-site py-12 sm:py-14 lg:py-16">
+    <BlurText text={t('builder.title')} class="text-[clamp(2rem,1.7rem+1.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.04em]" />
+    <p class="mt-4 max-w-[44rem] text-[16px] leading-7 text-muted" set:html={th('builder.intro', { cmd: code('musyskills lint') })} />
+
+    <div
+      data-builder
+      data-known={JSON.stringify(known)}
+      data-ok={t('builder.ok')}
+      data-problems={t('builder.problems')}
+      class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <form class="flex flex-col gap-5" onsubmit="return false">
+        <label class="block">
+          <span class="text-[14px] font-medium">{t('builder.name')}</span>
+          <input name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="64" placeholder="release-notes" class:list={[field, 'font-mono']} />
+          <span class="mt-1 block text-[12.5px] text-muted">{t('builder.nameHint')}</span>
+        </label>
+        <label class="block">
+          <span class="text-[14px] font-medium">{t('builder.descriptionField')}</span>
+          <textarea name="description" rows="3" class={field}></textarea>
+          <span class="mt-1 block text-[12.5px] text-muted">{t('builder.descriptionHint')}</span>
+        </label>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <label class="block">
+            <span class="text-[14px] font-medium">{t('builder.argumentHint')}</span>
+            <input name="hint" placeholder="<file-or-branch>" class:list={[field, 'font-mono']} />
+            <span class="mt-1 block text-[12.5px] text-muted">{t('builder.argumentHintHint')}</span>
+          </label>
+          <label class="block">
+            <span class="text-[14px] font-medium">{t('builder.category')}</span>
+            <select name="category" class={field}>
+              {CATEGORY_ORDER.map((c) => <option value={c}>{categoryNames[lang][c]}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <h2 class="mt-4 font-mono text-[12px] tracking-[0.08em] text-muted uppercase">{t('builder.sectionsTitle')}</h2>
+        {
+          sections.map((s) => (
+            <label class="block">
+              <span class="text-[14px] font-medium">{s.label}</span>
+              <textarea name={s.id} rows={s.rows} class:list={[field, s.id === 'workflow' && 'font-mono text-[13px]']} />
+              <span class="mt-1 block text-[12.5px] text-muted">{s.hint}</span>
+            </label>
+          ))
+        }
+        <label class="block">
+          <span class="text-[14px] font-medium">{t('builder.reference')}</span>
+          <textarea name="reference" rows="6" class:list={[field, 'font-mono text-[13px]']}></textarea>
+          <span class="mt-1 block text-[12.5px] text-muted">{t('builder.referenceHint')}</span>
+        </label>
+        <div>
+          <button type="button" data-reset class={button}>{t('builder.reset')}</button>
+        </div>
+      </form>
+
+      <div class="lg:sticky lg:top-20 lg:self-start">
+        <h2 class="font-mono text-[12px] tracking-[0.08em] text-muted uppercase">{t('builder.checks')}</h2>
+        <div data-checks aria-live="polite" class="mt-2 rounded-lg border border-line px-4 py-3 text-[13.5px]"></div>
+
+        <h2 class="mt-6 font-mono text-[12px] tracking-[0.08em] text-muted uppercase">{t('builder.preview')}</h2>
+        <pre
+          data-preview
+          class="mt-2 max-h-[55vh] overflow-auto rounded-lg border border-line bg-subtle p-4 font-mono text-[12.5px] leading-5 whitespace-pre-wrap"></pre>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" data-copy-skill data-label={t('builder.copySkill')} data-copied={t('copied')} class={button}>{t('builder.copySkill')}</button>
+          <button type="button" data-download="SKILL.md" class={button}>{t('builder.downloadSkill')}</button>
+          <button type="button" data-download="REFERENCE.md" class={button} disabled>{t('builder.downloadReference')}</button>
+        </div>
+        <p class="mt-4 text-[13px] text-muted" set:html={th('builder.next', { cmd: code('npx musyskills lint &lt;folder&gt;') })} />
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { buildFiles, formProblems } from '../lib/build-skill.js';
+
+  const STORAGE = 'musyskills-builder';
+
+  function download(filename: string, text: string) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-builder]');
+    if (!root) return;
+    const form = root.querySelector('form')!;
+    const preview = root.querySelector<HTMLElement>('[data-preview]')!;
+    const checks = root.querySelector<HTMLElement>('[data-checks]')!;
+    const refButton = root.querySelector<HTMLButtonElement>('[data-download="REFERENCE.md"]')!;
+    const known = new Set<string>(JSON.parse(root.dataset.known ?? '[]'));
+
+    const values = () => Object.fromEntries(new FormData(form)) as Record<string, string>;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE) ?? '{}');
+      for (const [key, value] of Object.entries(saved)) {
+        const el = form.elements.namedItem(key);
+        if (el && 'value' in el) (el as HTMLInputElement).value = String(value);
+      }
+    } catch {}
+
+    const update = () => {
+      const v = values();
+      const files: Record<string, string> = buildFiles(v);
+      const problems: string[] = formProblems(v, known);
+
+      preview.textContent = files['SKILL.md'];
+      refButton.disabled = !files['REFERENCE.md'];
+      checks.replaceChildren();
+      const head = document.createElement('p');
+      head.className = 'font-medium text-fg';
+      head.textContent = problems.length
+        ? (root.dataset.problems ?? '').replace('{n}', String(problems.length))
+        : (root.dataset.ok ?? '');
+      checks.append(head);
+      if (problems.length) {
+        const list = document.createElement('ul');
+        list.className = 'mt-2 list-disc space-y-1 pl-5 text-muted';
+        for (const p of problems) {
+          const li = document.createElement('li');
+          li.textContent = p;
+          list.append(li);
+        }
+        checks.append(list);
+      }
+      try {
+        localStorage.setItem(STORAGE, JSON.stringify(v));
+      } catch {}
+    };
+
+    form.addEventListener('input', update);
+    root.querySelector('[data-reset]')!.addEventListener('click', () => {
+      form.reset();
+      update();
+      // After update(), which saves the form: the cleared draft must not come back.
+      try {
+        localStorage.removeItem(STORAGE);
+      } catch {}
+    });
+    root.querySelector('[data-copy-skill]')!.addEventListener('click', async (event) => {
+      const btn = event.currentTarget as HTMLButtonElement;
+      try {
+        await navigator.clipboard.writeText(preview.textContent ?? '');
+        btn.textContent = btn.dataset.copied ?? 'Copied';
+        setTimeout(() => (btn.textContent = btn.dataset.label ?? ''), 1600);
+      } catch {}
+    });
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-download]')) {
+      btn.addEventListener('click', () => {
+        const files: Record<string, string> = buildFiles(values());
+        const file = btn.dataset.download!;
+        if (files[file]) download(file, files[file]);
+      });
+    }
+    update();
+  });
+</script>

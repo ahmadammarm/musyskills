@@ -2,11 +2,13 @@
 // Interactive preview of `npx musyskills add`. The output mirrors what the CLI
 // prints, and the folders come from the CLI's own tool table.
 import { toolLabels, toolNames, tools } from '../lib/site';
+import { getLang, useTranslations } from '../i18n/ui';
 
 interface Props {
   skills: string[];
 }
 const { skills } = Astro.props;
+const t = useTranslations(getLang(Astro.url));
 const featured = ['pr-draft', 'push-to-origin', 'release'].filter((s) => skills.includes(s));
 const data = JSON.stringify({ tools, skills });
 ---
@@ -74,9 +76,12 @@ const data = JSON.stringify({ tools, skills });
       type="button"
       data-copy="npx musyskills add pr-draft --tool claude"
       data-terminal-copy
+      data-label={t('copy')}
+      data-copied={t('copied')}
+      data-fallback={t('copy.fallback')}
       class="shrink-0 rounded-md border border-term-line px-2.5 py-1 font-mono text-[12px] text-term-fg transition-colors hover:border-term-dim"
     >
-      <span data-copy-label>Copy</span>
+      <span data-copy-label>{t('copy')}</span>
     </button>
   </div>
 </div>

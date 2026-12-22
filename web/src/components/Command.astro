@@ -1,12 +1,14 @@
 ---
 // A copyable shell or chat command. Pass several lines to show them together;
 // the copy button copies all of them.
+import { getLang, useTranslations } from '../i18n/ui';
 interface Props {
   lines: string[];
   prompt?: string;
   class?: string;
 }
 const { lines, prompt = '$', class: className = '' } = Astro.props;
+const t = useTranslations(getLang(Astro.url));
 ---
 
 <div class:list={['flex items-start gap-3 rounded-lg border border-line bg-subtle py-2.5 pr-2 pl-3.5', className]}>
@@ -20,8 +22,11 @@ const { lines, prompt = '$', class: className = '' } = Astro.props;
   <button
     type="button"
     data-copy={lines.join('\n')}
+    data-label={t('copy')}
+    data-copied={t('copied')}
+    data-fallback={t('copy.fallback')}
     class="shrink-0 rounded-md border border-line bg-bg px-2 py-1 font-mono text-[12px] text-muted transition-colors hover:border-line-strong hover:text-fg"
   >
-    <span data-copy-label>Copy</span>
+    <span data-copy-label>{t('copy')}</span>
   </button>
 </div>

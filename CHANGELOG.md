@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Product skills: `user-stories` breaks a PRD into INVEST stories with Given/When/Then acceptance criteria; `feedback-triage` groups feedback into themes with counts, real quotes, and suggested priorities; `meeting-to-tasks` turns notes or a transcript into decisions, action items, and open questions, and never guesses an owner or a date.
 - Support skills: `faq-from-issues` builds an FAQ from questions in closed issues and support threads, with answers checked against the current code; `docs-from-code` writes or updates user docs from the code's public interface and reports where the docs drifted.
 - Website docs and README: the four packs, and the `list` sample with all 23 skills.
+- Website: search and pack filters on the skills list, a pack badge, "Try saying" example phrases, and the rendered `REFERENCE.md` on every skill page, and a skill builder (`/builder/`) that writes `SKILL.md` and `REFERENCE.md` in the browser and checks them with the CLI's linter as you type.
+- Website: an Indonesian version under `/id/` with a language switch in the header. Skill text and the changelog stay in English.
+- Website: the skill builder quotes a description or argument hint that YAML would misread (a colon, a `#`, a leading bracket or quote), so the agent reads it exactly as typed.
 
 ### Changed
 - CLI: `list` shows each skill's category.

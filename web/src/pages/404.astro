@@ -1,18 +1,30 @@
 ---
+// GitHub Pages serves this one page for every missing path, in both languages,
+// so it carries the English and the Indonesian text.
 import Base from '../layouts/Base.astro';
 import BlurText from '../components/BlurText.astro';
 import Command from '../components/Command.astro';
 import { url } from '../lib/site';
+import { useTranslations } from '../i18n/ui';
+
+const en = useTranslations('en');
+const id = useTranslations('id');
 ---
 
-<Base title="Page not found">
+<Base title={en('404.title')} translated={false}>
   <div class="mx-auto max-w-[640px] px-4 py-24 sm:px-6">
     <p class="font-mono text-[13px] text-muted">404</p>
-    <BlurText text="This page does not exist." class="mt-3 text-[32px] font-semibold tracking-[-0.04em]" />
-    <p class="mt-4 text-[16px] text-muted">The link may be out of date. List every skill from your terminal instead:</p>
+    <BlurText text={en('404.headline')} class="mt-3 text-[32px] font-semibold tracking-[-0.04em]" />
+    <p class="mt-2 text-[16px] text-muted" lang="id">{id('404.headline')}</p>
+    <p class="mt-4 text-[16px] text-muted">{en('404.body')}</p>
     <Command class="mt-6" lines={['npx musyskills list']} />
-    <a href={url()} class="mt-8 inline-flex h-10 items-center rounded-md border border-line px-4 text-[14px] font-medium transition-colors hover:border-line-strong hover:bg-subtle">
-      Go to the home page
-    </a>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href={url()} class="inline-flex h-10 items-center rounded-md border border-line px-4 text-[14px] font-medium transition-colors hover:border-line-strong hover:bg-subtle">
+        {en('404.home')}
+      </a>
+      <a href={url('id/')} lang="id" class="inline-flex h-10 items-center rounded-md border border-line px-4 text-[14px] font-medium transition-colors hover:border-line-strong hover:bg-subtle">
+        {id('404.home')}
+      </a>
+    </div>
   </div>
 </Base>

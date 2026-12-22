@@ -1,0 +1,233 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Terminal from '../components/Terminal.astro';
+import Command from '../components/Command.astro';
+import BlurText from '../components/BlurText.astro';
+import { CATEGORY_ORDER, REPO, summary } from '../lib/site';
+import { categoryNames, getLang, localeUrl, useHtmlTranslations, useTranslations } from '../i18n/ui';
+
+const lang = getLang(Astro.url);
+const t = useTranslations(lang);
+const th = useHtmlTranslations(lang);
+const all = (await getCollection('skills')).sort((a, b) => a.id.localeCompare(b.id));
+const groups = CATEGORY_ORDER.map((category) => ({
+  category,
+  items: all.filter((s) => s.data.metadata.category === category),
+})).filter((g) => g.items.length > 0);
+const link = 'text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg';
+---
+
+
+<Base>
+  <section class="relative overflow-hidden border-b border-line">
+    <canvas
+      data-dot-field
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 size-full [mask-image:radial-gradient(ellipse_75%_70%_at_50%_45%,#000_35%,transparent_100%)]"
+    ></canvas>
+    <div class="container-site relative grid grid-cols-1 gap-12 pt-14 pb-16 sm:pt-16 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:items-center lg:gap-14 lg:pt-24 lg:pb-28 min-[1920px]:gap-20 [@media(max-height:520px)]:pt-10 [@media(max-height:520px)]:pb-12">
+      <div>
+        <p class="font-mono text-[13px] tracking-[-0.01em] text-muted">
+          <span class="sr-only">Musyskills: Must be yours skills</span>
+          <span aria-hidden="true" data-decrypt="1100"><span class="text-fg">Mus</span>t be <span class="text-fg">y</span>ours <span class="text-fg">skills</span></span>
+        </p>
+        <BlurText
+          text={t('home.headline')}
+          delay={150}
+          class="mt-5 text-[clamp(2.25rem,1.89rem+1.79vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance [@media(max-height:520px)]:text-[2.5rem]"
+        />
+        <p class="mt-6 max-w-[34rem] text-[16px] leading-7 text-pretty text-muted sm:text-[17px] min-[1920px]:max-w-[38rem] min-[1920px]:text-[18px] min-[1920px]:leading-8">
+          {t('home.intro', { count: all.length })}
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a
+            href="#skills"
+            data-magnet
+            class="inline-flex h-10 items-center rounded-md bg-fg px-4 text-[14px] font-medium text-bg transition-opacity hover:opacity-85"
+            >{t('home.browse')}</a
+          >
+          <a
+            href={localeUrl(lang, 'docs/')}
+            data-magnet
+            class="inline-flex h-10 items-center rounded-md border border-line px-4 text-[14px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-subtle"
+            >{t('home.readDocs')}</a
+          >
+        </div>
+        <p class="mt-10 font-mono text-[12px] text-muted">{t('home.requires')}</p>
+      </div>
+      <Terminal skills={all.map((s) => s.id)} />
+    </div>
+  </section>
+
+  <section id="skills" class="scroll-mt-14 border-b border-line">
+    <div class="container-site py-16 sm:py-20">
+      <div data-reveal class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h2 class="text-[clamp(1.5rem,1.3rem+0.6vw,2rem)] font-semibold tracking-[-0.035em]">{t('home.skills')}</h2>
+        <p
+          class="max-w-[30rem] text-[14px] text-muted"
+          set:html={th('home.skillsNote', {
+            file: '<code class="font-mono text-[13px] text-fg">SKILL.md</code>',
+            link: `<a href="${REPO}/tree/main/skills" class="${link}">${t('home.browseSource')}</a>`,
+          })}
+        />
+      </div>
+
+      <div data-skill-filter class="mt-8 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div role="group" aria-label={t('home.filter')} class="flex flex-wrap gap-1.5">
+          <button type="button" data-pack="" aria-pressed="true" class="pack-chip">{t('home.all')}</button>
+          {groups.map((g) => (
+            <button type="button" data-pack={g.category} aria-pressed="false" class="pack-chip">
+              {categoryNames[lang][g.category]} <span class="text-muted">{g.items.length}</span>
+            </button>
+          ))}
+        </div>
+        <label class="relative block md:w-72">
+          <span class="sr-only">{t('home.search')}</span>
+          <input
+            type="search"
+            data-skill-search
+            placeholder={t('home.searchPlaceholder')}
+            autocomplete="off"
+            class="h-9 w-full rounded-md border border-line bg-bg px-3 text-[14px] placeholder:text-muted focus:border-line-strong"
+          />
+        </label>
+      </div>
+      <p data-skill-count aria-live="polite" class="mt-3 font-mono text-[12px] text-muted" data-template={t('home.shown')} data-total={all.length}>
+        {t('home.shown', { n: all.length, total: all.length })}
+      </p>
+      <p data-skill-empty hidden class="mt-6 text-[14px] text-muted">{t('home.noResults')}</p>
+
+      <div class="mt-6 flex flex-col gap-10">
+        {
+          groups.map((group) => (
+            <div data-skill-group={group.category}>
+              <h3 class="font-mono text-[12px] tracking-[0.08em] text-fg uppercase">{categoryNames[lang][group.category]}</h3>
+              <ul data-spotlight-group class="spotlight-lines mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
+                {group.items.map((skill) => (
+                  <li
+                    data-skill-card={skill.id}
+                    data-category={group.category}
+                    data-search={`${skill.id} ${skill.data.description}`.toLowerCase()}
+                    class="bg-bg"
+                  >
+                    <a href={localeUrl(lang, `skills/${skill.id}/`)} class="spotlight group block h-full px-5 py-4">
+                      <span class="flex items-center justify-between gap-2 font-mono text-[14px] font-medium text-fg">
+                        {skill.id}
+                        <span aria-hidden="true" class="text-muted opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100">
+                          →
+                        </span>
+                      </span>
+                      <span class="mt-1.5 line-clamp-3 block text-[13.5px] leading-[1.55] text-muted" lang="en">{summary(skill.data.description)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container-site py-16 sm:py-20">
+      <h2 data-reveal class="text-[clamp(1.5rem,1.3rem+0.6vw,2rem)] font-semibold tracking-[-0.035em]">{t('home.other')}</h2>
+      <div data-reveal class="mt-10 divide-y divide-line border-y border-line">
+        <div class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
+          <div>
+            <h3 class="text-[15px] font-medium">{t('home.plugin')}</h3>
+            <p class="mt-1.5 text-[14px] text-muted" set:html={th('home.pluginNote', { cmd: '<code class="font-mono text-[13px] text-fg">/musyskills:pr-draft</code>' })} />
+          </div>
+          <Command prompt="" lines={['/plugin marketplace add ahmadammarm/musyskills', '/plugin install musyskills@musyskills']} />
+        </div>
+        <div class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
+          <div>
+            <h3 class="text-[15px] font-medium">{t('home.everySkill')}</h3>
+            <p class="mt-1.5 text-[14px] text-muted">{t('home.everySkillNote')}</p>
+          </div>
+          <Command lines={['npx musyskills add --all']} />
+        </div>
+        <div class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
+          <div>
+            <h3 class="text-[15px] font-medium">{t('home.pack')}</h3>
+            <p class="mt-1.5 text-[14px] text-muted">{t('home.packNote')}</p>
+          </div>
+          <Command lines={['npx musyskills add --pack marketing']} />
+        </div>
+        <div class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
+          <div>
+            <h3 class="text-[15px] font-medium">{t('home.copyFolder')}</h3>
+            <p class="mt-1.5 text-[14px] text-muted" set:html={th('home.copyFolderNote', { dir: '<code class="font-mono text-[13px] text-fg">skills/</code>' })} />
+          </div>
+          <p class="self-center text-[14px] text-muted">
+            <a href={localeUrl(lang, 'docs/#where-skills-go')} class={link}>{t('home.whereSkillsGo')}</a>
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-10">
+          <div>
+            <h3 class="text-[15px] font-medium">{t('home.write')}</h3>
+            <p class="mt-1.5 text-[14px] text-muted">{t('home.writeNote')}</p>
+          </div>
+          <p class="self-center text-[14px] text-muted">
+            <a href={localeUrl(lang, 'builder/')} class={link}>{t('home.openBuilder')}</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pack-chip {
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    padding: 0.25rem 0.75rem;
+    font-size: 13px;
+    color: var(--color-muted);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .pack-chip:hover,
+  .pack-chip[aria-pressed='true'] {
+    border-color: var(--color-line-strong);
+    color: var(--color-fg);
+  }
+  .pack-chip[aria-pressed='true'] {
+    background: var(--color-subtle);
+  }
+</style>
+
+<script>
+  // Search and pack filter for the skills list. Runs after every client-side navigation.
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-skill-filter]');
+    if (!root) return;
+    const search = root.querySelector<HTMLInputElement>('[data-skill-search]')!;
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-pack]')];
+    const items = [...document.querySelectorAll<HTMLElement>('[data-skill-card]')];
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-skill-group]')];
+    const count = document.querySelector<HTMLElement>('[data-skill-count]')!;
+    const empty = document.querySelector<HTMLElement>('[data-skill-empty]')!;
+    let pack = '';
+    const update = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const item of items) {
+        const visible = (!pack || item.dataset.category === pack) && words.every((w) => item.dataset.search!.includes(w));
+        item.hidden = !visible;
+        if (visible) shown++;
+      }
+      for (const group of groups) group.hidden = !group.querySelector('[data-skill-card]:not([hidden])');
+      count.textContent = count.dataset.template!.replace('{n}', String(shown)).replace('{total}', count.dataset.total!);
+      empty.hidden = shown > 0;
+    };
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        pack = chip.dataset.pack ?? '';
+        for (const c of chips) c.setAttribute('aria-pressed', String(c === chip));
+        update();
+      });
+    }
+    search.addEventListener('input', update);
+  });
+</script>
