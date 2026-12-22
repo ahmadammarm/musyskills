@@ -98,3 +98,73 @@ test('musyskills mcp speaks newline-delimited JSON-RPC over stdio', async () => 
   assert.equal(replies[1].error.code, -32700);
   assert.ok(replies[2].result.prompts.length > 0);
 });
+
+// --- which skills `musyskills mcp` serves ------------------------------------
+
+import { PassThrough } from 'node:stream';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { main } from '../src/cli.js';
+
+/** Runs `musyskills mcp` in-process, sends the requests, and returns the replies. */
+async function serve(argv, { cwd, home }, requests) {
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  let out = '';
+  stdout.on('data', (c) => (out += c));
+  const done = main(['mcp', ...argv], { cwd, home, env: {}, log: () => {}, stdin, stdout, ask: null });
+  for (const r of requests) stdin.write(JSON.stringify(r) + '\n');
+  stdin.end();
+  await done;
+  return out.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+}
+
+const tmpProject = () => {
+  const root = mkdtempSync(join(tmpdir(), 'musyskills-mcp-'));
+  const cwd = join(root, 'project');
+  const home = join(root, 'home');
+  mkdirSync(cwd);
+  mkdirSync(home);
+  return { root, cwd, home };
+};
+const quiet = (cwd, home) => ({ cwd, home, env: {}, log: () => {}, stdin: { isTTY: false } });
+
+test('mcp in a project serves the skills installed there, with edits and SKILL.local.md', async () => {
+  const p = tmpProject();
+  try {
+    await main(['add', 'pr-draft', '--tool', 'claude'], quiet(p.cwd, p.home));
+    const dir = join(p.cwd, '.claude', 'skills', 'pr-draft');
+    appendFileSync(join(dir, 'SKILL.md'), '\nTeam edit: always link the ticket.\n');
+    writeFileSync(join(dir, 'SKILL.local.md'), 'Use Jira keys.\n');
+    const [list, get] = await serve([], p, [
+      { jsonrpc: '2.0', id: 1, method: 'prompts/list' },
+      { jsonrpc: '2.0', id: 2, method: 'prompts/get', params: { name: 'pr-draft' } },
+    ]);
+    assert.deepEqual(list.result.prompts.map((x) => x.name), ['pr-draft']);
+    assert.match(get.result.messages[0].content.text, /Team edit: always link the ticket\./);
+    assert.ok(get.result.messages.some((m) => m.content.resource?.uri.endsWith('pr-draft/SKILL.local.md')));
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+});
+
+test('mcp serves the bundled skills when nothing is installed', async () => {
+  const p = tmpProject();
+  try {
+    const [list] = await serve([], p, [{ jsonrpc: '2.0', id: 1, method: 'prompts/list' }]);
+    assert.equal(list.result.prompts.length, listSkills().length);
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+});
+
+test('mcp --global serves the skills installed for the user', async () => {
+  const p = tmpProject();
+  try {
+    await main(['add', 'release', '--global', '--tool', 'claude'], quiet(p.cwd, p.home));
+    const [list] = await serve(['--global'], p, [{ jsonrpc: '2.0', id: 1, method: 'prompts/list' }]);
+    assert.deepEqual(list.result.prompts.map((x) => x.name), ['release']);
+  } finally {
+    rmSync(p.root, { recursive: true, force: true });
+  }
+});

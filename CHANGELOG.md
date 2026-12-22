@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CLI: `musyskills mcp` serves the skills installed in the project (or for the user, with `--global`) as they are on disk, including edits, `SKILL.local.md`, and skills from GitHub. It serves every bundled skill only when none are installed.
+
+### Fixed
+- CLI: `update --tool` moves the version in `musyskills.json` only when every tool listed there was updated, and otherwise says which tools still need it.
+- Website docs: the `.gitignore` sample for per-person installs covers `.agents/skills` and `.cursor/skills` too.
+- GitHub Action: without a version in `musyskills.json`, it runs musyskills `^2.2.0`, the first version with `lint`, instead of any 2.x. CI now runs the Action on every pull request.
+
 ## [v2.2.0] - 2026-12-22
 
 ### Added

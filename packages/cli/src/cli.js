@@ -31,7 +31,7 @@ Usage:
   musyskills doctor                    Show where skills are installed and their state
   musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
-  musyskills mcp                       Serve every skill as an MCP prompt over stdio
+  musyskills mcp [--global]            Serve the installed skills (or, if none, every skill) as MCP prompts over stdio
 
 Options:
   -t, --tool <name>     claude, codex, cursor, antigravity (repeatable).
@@ -212,7 +212,12 @@ export async function main(
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
       if (!any) log('No skills installed by musyskills were found. Use "musyskills add" first.');
-      if (pinned && any) writeConfig(cwd, { ...pinned, version: pkg.version });
+      // One version covers every tool in musyskills.json: move it only when all of them were updated.
+      const left = pinned ? pinned.tools.filter((t) => !tools.includes(t)) : [];
+      if (pinned && any && left.length === 0) writeConfig(cwd, { ...pinned, version: pkg.version });
+      else if (pinned && any && pinned.version !== pkg.version) {
+        log(`\n${CONFIG} still pins ${pinned.version}, because ${left.join(', ')} ${left.length === 1 ? 'was' : 'were'} not updated. Run "musyskills update" without --tool to move it.`);
+      }
       return;
     }
     case 'doctor': {
@@ -317,9 +322,11 @@ export async function main(
       return newCommand(args, opts, { cwd, log });
     case 'lint':
       return lintCommand(args, opts.known, { cwd, log, bundled: skills });
-    case 'mcp':
-      // stdout carries protocol messages only, so nothing here may log.
-      return serveStdio(createMcpServer({ skills, version: pkg.version }), stdin, stdout);
+    case 'mcp': {
+      // stdout carries protocol messages only, so nothing here may log or ask.
+      const served = await installedSkills(ctx, { ...io, ask: null, profiles });
+      return serveStdio(createMcpServer({ skills: served.length ? served : skills, version: pkg.version }), stdin, stdout);
+    }
     default:
       throw new UsageError(`Unknown command "${command}". Run "musyskills --help".`);
   }
@@ -650,6 +657,20 @@ function report(log, dir, results) {
   for (const r of results) {
     log(r.action === 'skipped' ? `  skipped ${r.name}: ${REASONS[r.reason].replace('<name>', r.name)}` : `  ${r.action} ${r.name}`);
   }
+}
+
+/**
+ * Skills installed in the project (or, with --global, for the user), in any
+ * tool's folder, as they are on disk: edits, SKILL.local.md, and skills from
+ * GitHub included. The first folder wins when two hold the same skill.
+ */
+async function installedSkills(ctx, io) {
+  const found = new Map();
+  for (const dir of await resolveDirs(TOOL_NAMES, ctx, { ...io, mode: 'all' })) {
+    if (!existsSync(dir.path)) continue;
+    for (const s of listSkills(dir.path)) if (!found.has(s.name)) found.set(s.name, s);
+  }
+  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

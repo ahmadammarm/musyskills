@@ -646,3 +646,17 @@ test('install refuses --tool, because musyskills.json lists the tools', async ()
   await run('add', 'pr-draft');
   await assert.rejects(run('install', '--tool', 'cursor'), UsageError);
 });
+
+test('update --tool for some of the project tools leaves the version in musyskills.json', async () => {
+  await run('add', 'pr-draft', '--tool', 'claude,cursor');
+  const file = join(cwd, 'musyskills.json');
+  const old = { ...JSON.parse(readFileSync(file, 'utf8')), version: '2.1.0' };
+  writeFileSync(file, JSON.stringify(old, null, 2) + '\n');
+  out = [];
+  await run('update', '--tool', 'claude');
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).version, '2.1.0');
+  assert.ok(out.some((l) => /still pins 2\.1\.0/.test(l) && /cursor/.test(l)));
+
+  await run('update', '--tool', 'claude,cursor');
+  assert.notEqual(JSON.parse(readFileSync(file, 'utf8')).version, '2.1.0');
+});

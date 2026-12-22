@@ -23,7 +23,7 @@ npx musyskills add --all
 | `new <name>` | Start a new skill in `./<name>` from the template (`--category`, `--reference`) |
 | `lint [path...]` | Check skills you wrote: one skill folder, or a folder of them (`--known <dir>`) |
 | `add github:owner/repo/path[@ref]` | Install a skill from GitHub after you review it, pinned to one commit and a content hash |
-| `mcp` | Serve every skill as an MCP prompt over stdio |
+| `mcp` | Serve the installed skills (or, if none, every skill) as MCP prompts over stdio |
 
 ## Options
 
@@ -100,7 +100,7 @@ musyskills resolves the ref to one commit, downloads only text files (50 files, 
 claude mcp add musyskills -- npx -y musyskills mcp
 ```
 
-`musyskills mcp` serves every bundled skill as an MCP prompt, and each skill file as a resource, over stdio. Other clients use `{ "command": "npx", "args": ["-y", "musyskills", "mcp"] }`.
+`musyskills mcp` serves the skills installed in the project (or for your user, with `--global`) as MCP prompts, and each skill file as a resource, over stdio. Edits, `SKILL.local.md`, and skills from GitHub are included; when nothing is installed, it serves every bundled skill. Other clients use `{ "command": "npx", "args": ["-y", "musyskills", "mcp"] }`.
 
 ## GitHub Action
 
