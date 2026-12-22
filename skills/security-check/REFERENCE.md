@@ -8,7 +8,7 @@ Checklists and tables for the security-check workflow. SKILL.md says when to use
 |---|---|---|
 | High | Authentication, sessions, authorization and permission checks, cryptography, input parsing and deserialization, database queries, shell or subprocess calls, file paths built from input, outbound requests to URLs from input, payment or value transfer, CI/CD and release workflows, infrastructure and container config, any removed validation | Every changed line, plus the callers of changed functions |
 | Medium | Business logic, state changes, new public API routes or CLI commands, configuration loading, logging of request data, dependency manifest changes | The changed functions and the data that flows into them |
-| Low | Comments, documentation, tests, styling, pure UI text | Secrets only |
+| Low | Comments, documentation, tests, styling, pure UI text (agent instruction files are the exception: always read them in full) | Secrets only |
 
 A file that removes a check, an access modifier, or validation is always high tier, even if the rest of it looks low.
 
@@ -101,7 +101,7 @@ A check and the code that acts on its decision sometimes read the same value in 
 
 ## Secret patterns
 
-Use these shapes to search. Treat hits in test fixtures, examples, and documentation as findings only when the value looks real. When reporting, show only the first 4 characters and `…`.
+Use these shapes to search. Treat hits in test fixtures, examples, and documentation as findings only when the value looks real. When reporting, show only the first 4 characters and `…`, and nothing at all for values under 16 characters.
 
 | Kind | What it looks like |
 |---|---|
@@ -130,7 +130,7 @@ Run a command only if the tool is already installed (check with `--version` firs
 | npm | `package-lock.json` | `npm audit --omit=dev` (add a second run without `--omit=dev` for build tooling) |
 | pnpm | `pnpm-lock.yaml` | `pnpm audit` |
 | Yarn 1 | `yarn.lock` with Yarn 1 | `yarn audit` |
-| Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | `yarn npm audit` |
+| Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | `yarn npm audit --all --recursive` |
 | Python | `requirements*.txt`, `poetry.lock`, `uv.lock` | `pip-audit -r requirements.txt --no-deps --disable-pip` (needs fully pinned requirements; for `uv.lock` or `poetry.lock`, audit an exported requirements file instead, written to a temporary folder). Never run `pip-audit` without `--disable-pip`: it would install the packages and can run their build scripts. If no pinned file can be produced read-only, record a coverage gap |
 | Rust | `Cargo.lock` | `cargo audit` |
 | Go | `go.mod` | `govulncheck ./...` |
@@ -167,7 +167,7 @@ APIs and settings where the easy path is the insecure one.
 | Silent failures | Security checks that return false or null instead of failing loudly, and callers that ignore the result |
 | Stringly-typed security | Roles, permissions, or modes compared as free-form strings, so a typo fails open |
 
-Probe edge values: empty, zero, null, negative, very long, and the wrong type. Documentation that warns about a sharp edge lowers its severity but does not remove it.
+Reason in the code about edge values: empty, zero, null, negative, very long, and the wrong type. Do not run the code to test them. Documentation that warns about a sharp edge lowers its severity but does not remove it.
 
 ## False-positive questions
 

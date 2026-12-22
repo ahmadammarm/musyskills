@@ -25,7 +25,7 @@ If a `SKILL.local.md` file exists in this skill's folder, read it first. Its pro
 
 Before writing anything, perform the following in order:
 
-1. Find the changelog: `CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, or `NEWS.md` in the repository root (or the package folder in a monorepo). If none exists, offer to create `CHANGELOG.md` in the Keep a Changelog format from `REFERENCE.md`, and wait for the user's answer.
+1. Find the changelog: `CHANGELOG.md`, `CHANGES.md`, `HISTORY.md`, or `NEWS.md` in the repository root (or the package folder in a monorepo). If none exists, offer to create `CHANGELOG.md` in the Keep a Changelog format from `REFERENCE.md`, and wait for the user's answer. If the file exists but has no `[Unreleased]` section, offer to add one directly under the header, and wait for the answer.
 2. Read the changelog's header and its last two releases to learn its style: section names, bullet format, tense, prefixes such as `CLI:` or scopes, and links to issues.
 3. Collect the changes: the staged and unstaged diff, and the commits on this branch that are not on the base branch (`git log <base>..HEAD` and `git diff <base>...HEAD`). If the user passed a summary, use it to focus, but check it against the diff.
 4. Read `REFERENCE.md` in this skill's folder for the change types and examples.

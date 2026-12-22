@@ -12,7 +12,7 @@ Look for these signals. When several match, prefer the one existing tests alread
 | JavaScript / TypeScript | Jest | `jest` in `package.json`, `jest.config.*` | `*.test.js` / `*.spec.js`, often `__tests__/` | `npx jest` or the `test` script |
 | JavaScript / TypeScript | Mocha | `mocha` in `package.json`, `.mocharc*` | `test/*.js` | `npx mocha` or the `test` script |
 | Node.js | `node:test` | `node --test` in a script, imports from `node:test` | `test/*.test.js` | `node --test` |
-| Python | pytest | `pytest` in dependencies, `pytest.ini`, `[tool.pytest]` in `pyproject.toml`, `conftest.py` | `tests/test_*.py` | `pytest` |
+| Python | pytest | `pytest` in dependencies, `pytest.ini`, `[tool.pytest.ini_options]` in `pyproject.toml`, `conftest.py` | `tests/test_*.py` | `pytest` |
 | Python | unittest | `import unittest`, no pytest | `tests/test_*.py` | `python -m unittest` |
 | Go | testing | `*_test.go` files | `*_test.go` in the same package | `go test ./...` |
 | Rust | built-in | `#[cfg(test)]` modules, `tests/` folder | unit tests in the module, integration tests in `tests/` | `cargo test` |
@@ -41,7 +41,7 @@ Front-end component tests usually sit with the component (`Button.test.tsx`) and
 | Jest documentation | https://jestjs.io/ | MIT | Detection signals and run command |
 | Node.js test runner documentation | https://nodejs.org/api/test.html | MIT | Detection signals and run command |
 | pytest documentation | https://docs.pytest.org/ | MIT | Detection signals and naming |
-| Go testing package documentation | https://pkg.go.dev/testing | BSD-3-Clause | File naming and run command |
+| Go testing package documentation | https://pkg.go.dev/testing | CC BY 4.0 (documentation) | File naming and run command |
 | JUnit 5 user guide | https://junit.org/junit5/docs/current/user-guide/ | EPL-2.0 | Detection signals |
 | RSpec documentation | https://rspec.info/ | MIT | Detection signals and naming |
 | PHPUnit documentation | https://docs.phpunit.de/ | BSD-3-Clause | Detection signals |
