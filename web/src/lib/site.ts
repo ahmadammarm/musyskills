@@ -24,11 +24,13 @@ export function summary(description: string) {
   return description.split(/(?<=\.)\s/)[0];
 }
 
-// Where each skill sits in a developer's workflow. Skills not listed here
-// still appear, under "Other".
-export const stages = [
-  { name: 'Plan', blurb: 'Before code exists', skills: ['prd-generator'] },
-  { name: 'Understand', blurb: 'Reading a codebase or a diff', skills: ['project-explanation', 'explain-changes'] },
-  { name: 'Review', blurb: 'Before and after feedback', skills: ['code-changes-review', 'apply-review-feedback'] },
-  { name: 'Ship', blurb: 'Getting it merged and released', skills: ['pr-draft', 'push-to-origin', 'release'] },
-];
+/** The packs, in display order. */
+export const CATEGORY_ORDER = ['development', 'marketing', 'product', 'support'] as const;
+
+/** Phrases a user would say, taken from the quoted examples in a skill's description. */
+export function triggerPhrases(description: string): string[] {
+  return [...description.matchAll(/["\u201C]([^"\u201D]{3,80})["\u201D]/g)]
+    .map((m) => m[1].trim().replace(/[,.;:]$/, ''))
+    .filter((p, i, all) => all.indexOf(p) === i)
+    .slice(0, 6);
+}
