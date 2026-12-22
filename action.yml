@@ -15,7 +15,7 @@ inputs:
     required: false
     default: 'false'
   version:
-    description: The musyskills version to run, such as 2.2.0. Default - the version in musyskills.json if there is one, otherwise the latest 2.x.
+    description: The musyskills version to run, such as 2.2.0. Default - the version in musyskills.json if there is one, otherwise the latest 2.x from 2.2.0 on (the first with lint).
     required: false
     default: ''
   working-directory:
@@ -41,7 +41,7 @@ runs:
         if [ -z "$version" ] && [ -f musyskills.json ]; then
           version=$(node -p "require('./musyskills.json').version || ''")
         fi
-        echo "version=${version:-2}" >> "$GITHUB_OUTPUT"
+        echo "version=${version:-^2.2.0}" >> "$GITHUB_OUTPUT"
 
     - name: Lint skills
       if: inputs.path != ''
