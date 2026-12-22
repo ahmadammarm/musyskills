@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI: `--pack <category>` with `add` or `list` covers every skill in a category.
 - Skills: every skill reads a `SKILL.local.md` file next to it first, so a team can add project rules without editing the skill.
 - Website docs: sharing skills with a team, committing them or installing from `musyskills.json`, checking them in CI, `SKILL.local.md`, `diff`, and packs.
+- Skills: `security-check` runs a read-only security review of the current changes or the whole repository: secrets, vulnerable dependencies, the OWASP Top 10 2025, insecure defaults, and prompt injection in agent instruction files. Every finding is verified before it is reported, and secrets are masked. Checklists and sources are in its `REFERENCE.md`.
+- Skills: `debug-investigate` reproduces a bug, gathers evidence, and proves the root cause one hypothesis at a time before any code changes, then fixes it with a regression test only after the user confirms.
+- Skills: `write-tests` writes tests for the current changes or a named target with the project's own framework, locations, and helpers, one behavior per test, and runs them and the suite.
+- Skills: `dependency-upgrade` lists outdated packages, upgrades them in groups (each major on its own, only after confirmation and a read of its release notes), and runs the tests and the build after every group.
+- Skills: `changelog-entry` adds the current changes under `[Unreleased]` in the changelog's own style, sorted into Keep a Changelog types and only from what the diff shows, so `/release` has accurate notes.
+- Skills: `onboarding-guide` explores the codebase and writes `ONBOARDING.md` for new contributors: setup, how to run and test, an architecture map, key flows with `file:line` anchors, conventions, and first tasks, with every command and path checked.
+- Skills: `adr-writer` records an architecture decision as a numbered ADR in the repository's ADR folder (MADR for new folders), asking only for what is missing and never inventing options or reasons.
 
 ### Changed
 - CLI: `list` shows each skill's category.
