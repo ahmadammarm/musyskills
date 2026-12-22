@@ -10,6 +10,7 @@ import { unifiedDiff } from './diff.js';
 import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
 import { CONFIG, compareVersions, readConfig, writeConfig } from './config.js';
+import { createMcpServer, serveStdio } from './mcp.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -26,6 +27,7 @@ Usage:
   musyskills doctor                    Show where skills are installed and their state
   musyskills new <name>                Start a new skill in ./<name> from the template
   musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
+  musyskills mcp                       Serve every skill as an MCP prompt over stdio
 
 Options:
   -t, --tool <name>     claude, codex, cursor, antigravity (repeatable).
@@ -67,6 +69,7 @@ export async function main(
     env = process.env,
     log = console.log,
     stdin = process.stdin,
+    stdout = process.stdout,
     ask = makeAsk(stdin),
   } = {},
 ) {
@@ -278,6 +281,9 @@ export async function main(
       return newCommand(args, opts, { cwd, log });
     case 'lint':
       return lintCommand(args, opts.known, { cwd, log, bundled: skills });
+    case 'mcp':
+      // stdout carries protocol messages only, so nothing here may log.
+      return serveStdio(createMcpServer({ skills, version: pkg.version }), stdin, stdout);
     default:
       throw new UsageError(`Unknown command "${command}". Run "musyskills --help".`);
   }
