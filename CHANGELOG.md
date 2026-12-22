@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.2.0] - 2026-12-22
+
 ### Added
 - CLI: `musyskills new <name>` starts a skill from the Musyskills template. `--category` sets its category and `--reference` also creates `REFERENCE.md`.
 - CLI: `musyskills lint [path...]` checks skills you wrote, one folder or a folder of them, with the same rules as this repository. `--known <dir>` adds other skills that slash commands may name.
@@ -38,7 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Action: `uses: ahmadammarm/musyskills@v2` lints skill folders and, with `verify: true`, checks installed skills against `musyskills.json`. Releases move the `v2` tag.
 - Behavior evals in `evals/`: each case runs Claude Code with one skill in a throwaway git repository and checks what it did (no push, no tag, files unchanged, what it said). First cases cover `push-to-origin`, `pr-draft`, `release`, `security-check`, and `debug-investigate`. Run `npm run eval` locally or the manual Evals workflow; CI validates the cases and builds their fixtures for free.
 - Website docs: skills from GitHub, the GitHub Action, and the MCP server.
-- Website: the skill builder quotes a description or argument hint that YAML would misread (a colon, a `#`, a leading bracket or quote), so the agent reads it exactly as typed.
 
 ### Changed
 - CLI: `list` shows each skill's category.
