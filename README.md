@@ -57,6 +57,8 @@ npx musyskills update                     # update what you installed
 
 The CLI detects which tools the project uses and installs into each of their folders. Use `--tool claude|codex|cursor|antigravity` to choose, and `--global` to install for your user instead of the project. If you keep several Claude Code profiles (such as `~/.claude-work`), a global install asks which ones to use, or you can pass `--profile work`. It never overwrites a skill you edited unless you pass `--force`. See the [docs](https://ahmadammarm.github.io/musyskills/docs/) for every command.
 
+Teams commit the `musyskills.json` that `add` writes, then run `npx musyskills install` and, in CI, `npx musyskills verify` (or the [GitHub Action](https://ahmadammarm.github.io/musyskills/docs/#github-action)). Skills from other repositories install with `npx musyskills add github:owner/repo/path@ref`, after you review them, pinned to a commit and a hash. For MCP clients, `npx musyskills mcp` serves every skill as an MCP prompt.
+
 ### Claude Code plugin
 
 Run these inside Claude Code to install every skill as one plugin:
@@ -89,6 +91,8 @@ packages/cli/            the musyskills npm CLI
 web/                     the website (Astro and Tailwind CSS)
 .claude-plugin/          Claude Code plugin marketplace
 scripts/validate.mjs     checks every skill's format
+evals/                   behavior evals: an agent runs a skill in a throwaway repo
+action.yml               the GitHub Action (lint and verify)
 ```
 
 ## Contributing

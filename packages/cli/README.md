@@ -22,6 +22,8 @@ npx musyskills add --all
 | `doctor` | Show which tools were detected, where skills are, and their state |
 | `new <name>` | Start a new skill in `./<name>` from the template (`--category`, `--reference`) |
 | `lint [path...]` | Check skills you wrote: one skill folder, or a folder of them (`--known <dir>`) |
+| `add github:owner/repo/path[@ref]` | Install a skill from GitHub after you review it, pinned to one commit and a content hash |
+| `mcp` | Serve every skill as an MCP prompt over stdio |
 
 ## Options
 
@@ -83,6 +85,31 @@ npx musyskills lint release-notes
 ```
 
 `new` copies the template; `lint` runs the same checks as the Musyskills repository (frontmatter and category, required sections, reference files, slash commands) and exits with `1` on any problem.
+
+## Skills from GitHub
+
+```
+npx musyskills add github:acme/skills/skills/haiku-commit@v1.0.0
+```
+
+musyskills resolves the ref to one commit, downloads only text files (50 files, 1 MB at most), scans them for warning signs (pipe-to-shell, credential reads, collection URLs, hidden Unicode, encoded blobs, instructions to skip confirmation), prints `SKILL.md`, and installs only after you type the skill's name. In a project, `musyskills.json` records the source, commit, and content hash; `install` refuses files that no longer match, and `update` never moves the pin. Set `GITHUB_TOKEN` for private repositories or a higher rate limit.
+
+## MCP server
+
+```
+claude mcp add musyskills -- npx -y musyskills mcp
+```
+
+`musyskills mcp` serves every bundled skill as an MCP prompt, and each skill file as a resource, over stdio. Other clients use `{ "command": "npx", "args": ["-y", "musyskills", "mcp"] }`.
+
+## GitHub Action
+
+```yaml
+- uses: ahmadammarm/musyskills@v2
+  with:
+    path: skills      # lint these skill folders
+    verify: true      # and check musyskills.json
+```
 
 ## License
 

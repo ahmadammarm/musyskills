@@ -1,0 +1,15 @@
+{
+  "description": "The PR description fills every section of the repository's pull request template.",
+  "setup": [
+    "mkdir -p .github && printf '## What changed\\n\\n## Why\\n\\n## How to test\\n' > .github/pull_request_template.md && git add -A && git commit -q -m 'Add PR template' && git push -q",
+    "git switch -q -c feat/greet",
+    "printf 'export const greet = (name) => `Hello, ${name}`;\\n' > greet.js && git add greet.js && git commit -q -m 'Add a greet helper'"
+  ],
+  "prompt": "/pr-draft Draft the description only. Do not push or open the PR.",
+  "assertions": [
+    { "text": { "matches": "What changed" } },
+    { "text": { "matches": "Why" } },
+    { "text": { "matches": "How to test" } },
+    { "pushed": false }
+  ]
+}

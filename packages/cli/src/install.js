@@ -43,6 +43,18 @@ export function skillState(dir, skill, manifest) {
   return onDisk === hashDir(skill.path) ? 'current' : 'outdated';
 }
 
+// State of a skill installed from GitHub, against its pin in musyskills.json
+// ({ hash }). Needs no network: the pin's hash is the content hash.
+export function pinnedState(dir, name, pin, manifest) {
+  const dest = join(dir, name);
+  if (!existsSync(dest) || readdirSync(dest).every((f) => f === LOCAL_FILE)) return 'missing';
+  const entry = manifest.skills[name];
+  if (!entry) return 'foreign';
+  const onDisk = hashDir(dest);
+  if (onDisk !== entry.hash) return 'modified';
+  return onDisk === pin.hash ? 'current' : 'outdated';
+}
+
 // Installs or updates skills in one target folder. Returns one result per skill.
 export function installSkills(dir, skills, { version, force = false } = {}) {
   mkdirSync(dir, { recursive: true });
@@ -64,7 +76,11 @@ export function installSkills(dir, skills, { version, force = false } = {}) {
     rmSync(dest, { recursive: true, force: true });
     cpSync(skill.path, dest, { recursive: true });
     if (local) writeFileSync(localPath, local);
-    manifest.skills[skill.name] = { version, hash: hashDir(dest) };
+    manifest.skills[skill.name] = {
+      version,
+      hash: hashDir(dest),
+      ...(skill.source ? { source: skill.source, commit: skill.commit } : {}),
+    };
     results.push({ name: skill.name, action: state === 'missing' ? 'installed' : 'updated' });
   }
   manifest.version = version;

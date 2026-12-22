@@ -1,9 +1,8 @@
 ---
 import Logo from './Logo.astro';
 import { NPM, REPO, VERSION } from '../lib/site';
-import { getLang, languages, localeUrl, switchUrl, useTranslations } from '../i18n/ui';
+import { getLang, localeUrl, useTranslations } from '../i18n/ui';
 
-const { translated = true } = Astro.props as { translated?: boolean };
 const lang = getLang(Astro.url);
 const t = useTranslations(lang);
 const path = Astro.url.pathname;
@@ -13,7 +12,6 @@ const nav = [
   { href: localeUrl(lang, 'builder/'), label: t('nav.builder'), active: path.includes('/builder') },
   { href: localeUrl(lang, 'changelog/'), label: t('nav.changelog'), active: path.includes('/changelog') },
 ];
-const other = lang === 'en' ? 'id' : 'en';
 ---
 
 <header class="site-header sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md [@media(max-height:500px)]:static">
@@ -41,19 +39,6 @@ const other = lang === 'en' ? 'id' : 'en';
     </nav>
 
     <div class="ml-auto flex items-center gap-1">
-      {
-        translated && (
-          <a
-            href={switchUrl(Astro.url, other)}
-            hreflang={other}
-            class="rounded-md px-2 py-1 font-mono text-[12px] text-muted uppercase transition-colors hover:text-fg"
-            aria-label={languages[other]}
-            title={languages[other]}
-          >
-            <span lang={other}>{other}</span>
-          </a>
-        )
-      }
       <a
         href={NPM}
         class="hidden rounded-full border border-line px-2.5 py-0.5 font-mono text-[12px] text-muted transition-colors hover:border-line-strong hover:text-fg sm:inline-block"

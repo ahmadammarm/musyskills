@@ -17,6 +17,10 @@ jobs:
         run: node scripts/validate.mjs
       - name: Test website helpers
         run: node --test "web/test/*.test.js"
+      - name: Test eval helpers
+        run: node --test "scripts/test/*.test.mjs"
+      - name: Check eval cases and build their fixtures
+        run: node scripts/eval.mjs --dry-run
 
   test-cli:
     strategy:

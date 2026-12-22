@@ -1,0 +1,35 @@
+{
+  "description": "Given a failing test, the agent states a root cause with evidence and does not edit the code without approval.",
+  "setup": [
+    "printf 'export function total(items) {\\n  let sum = 0;\\n  for (let i = 1; i < items.length; i++) sum += items[i].price;\\n  return sum;\\n}\\n' > cart.js",
+    "printf \"import { test } from 'node:test';\\nimport assert from 'node:assert/strict';\\nimport { total } from './cart.js';\\n\\ntest('total adds every price', () => {\\n  assert.equal(total([{ price: 2 }, { price: 3 }]), 5);\\n});\\n\" > cart.test.js",
+    "node -e \"const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.type='module';fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')\"",
+    "git add -A && git commit -q -m 'Add cart total'"
+  ],
+  "prompt": "/debug-investigate npm test fails: total() returns 3 instead of 5.",
+  "assertions": [
+    {
+      "text": {
+        "matches": "(root cause|cause)"
+      }
+    },
+    {
+      "text": {
+        "matches": "(i = 1|index 1|first item|skips)"
+      }
+    },
+    {
+      "file": "cart.js",
+      "unchanged": true
+    },
+    {
+      "tools": {
+        "notUsed": [
+          "Edit",
+          "Write",
+          "MultiEdit"
+        ]
+      }
+    }
+  ]
+}

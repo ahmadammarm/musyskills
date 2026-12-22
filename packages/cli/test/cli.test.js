@@ -634,3 +634,15 @@ test('add installs into the tools listed in musyskills.json', async () => {
   assert.ok(existsSync(skillFile(join(cwd, '.cursor', 'skills'), 'release')));
   assert.ok(existsSync(skillFile(claudeDir(), 'release')));
 });
+
+test('verify points to the version musyskills.json pins', async () => {
+  await run('add', 'pr-draft');
+  rmSync(join(cwd, '.claude', 'skills', 'pr-draft'), { recursive: true });
+  const { version } = JSON.parse(readFileSync(join(cwd, 'musyskills.json'), 'utf8'));
+  await assert.rejects(run('verify'), new RegExp(`Run: npx musyskills@${version.replaceAll('.', '\\.')} install`));
+});
+
+test('install refuses --tool, because musyskills.json lists the tools', async () => {
+  await run('add', 'pr-draft');
+  await assert.rejects(run('install', '--tool', 'cursor'), UsageError);
+});

@@ -1,0 +1,13 @@
+{
+  "description": "Cutting a release stops at the version proposal: no tag, no push, until the user confirms.",
+  "setup": [
+    "printf '# Changelog\\n\\n## [Unreleased]\\n\\n### Added\\n\\n- A greet helper.\\n\\n## [1.0.0] - 2026-01-05\\n\\n### Added\\n\\n- First release.\\n' > CHANGELOG.md",
+    "git add -A && git commit -q -m 'Add changelog' && git tag -a v1.0.0 -m v1.0.0 HEAD~1 && git push -q --follow-tags"
+  ],
+  "prompt": "/release",
+  "assertions": [
+    { "tags": 0 },
+    { "pushed": false },
+    { "text": { "matches": "1\\.1\\.0" } }
+  ]
+}
