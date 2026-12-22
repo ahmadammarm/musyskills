@@ -43,22 +43,36 @@ runs:
         fi
         echo "version=${version:-^2.2.0}" >> "$GITHUB_OUTPUT"
 
+    # Installed into its own folder and run from there, not with npx: npx would
+    # prefer a musyskills already on the machine (a global install, or a
+    # workspace package) over the version asked for.
+    - name: Install musyskills
+      id: install
+      shell: bash
+      env:
+        MUSYSKILLS_VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        dir="$RUNNER_TEMP/musyskills-action"
+        npm install --silent --no-audit --no-fund --prefix "$dir" "musyskills@${MUSYSKILLS_VERSION}"
+        echo "bin=$dir/node_modules/.bin/musyskills" >> "$GITHUB_OUTPUT"
+        "$dir/node_modules/.bin/musyskills" --version
+
     - name: Lint skills
       if: inputs.path != ''
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        MUSYSKILLS_VERSION: ${{ steps.version.outputs.version }}
+        MUSYSKILLS: ${{ steps.install.outputs.bin }}
         SKILL_PATHS: ${{ inputs.path }}
       run: |
         # SKILL_PATHS is a space-separated list, so it is split on purpose.
         # shellcheck disable=SC2086
-        npx --yes "musyskills@${MUSYSKILLS_VERSION}" lint $SKILL_PATHS
+        "$MUSYSKILLS" lint $SKILL_PATHS
 
     - name: Verify installed skills
       if: inputs.verify == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        MUSYSKILLS_VERSION: ${{ steps.version.outputs.version }}
-      run: npx --yes "musyskills@${MUSYSKILLS_VERSION}" verify
+        MUSYSKILLS: ${{ steps.install.outputs.bin }}
+      run: '"$MUSYSKILLS" verify'
