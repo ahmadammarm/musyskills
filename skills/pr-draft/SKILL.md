@@ -2,6 +2,8 @@
 name: pr-draft
 description: Prepare or update a pull request title and description for the current branch's changes, reusing existing PR content whenever available, across any language, framework, or Git hosting platform. Use whenever the user asks to create a PR, open a pull request, write a PR description, or update an existing PR.
 argument-hint: <pr-title-or-context>
+metadata:
+  category: development
 ---
 
 # pr-draft
@@ -18,6 +20,8 @@ Activate this skill when the user:
 - Wants to prepare a PR message before pushing or using the platform UI.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before writing any PR content, perform the following in order:
 

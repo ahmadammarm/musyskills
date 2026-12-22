@@ -2,6 +2,8 @@
 name: code-changes-review
 description: Review modified or staged code for correctness, security, readability, DRY-ness, performance, and overall best practices, regardless of language or framework. Use whenever the user asks to review code, review a diff, review changes, or check code before committing/merging.
 argument-hint: <branch-or-file-to-review>
+metadata:
+  category: development
 ---
 
 # code-changes-review
@@ -18,6 +20,8 @@ Activate this skill when the user:
 - Wants a quality gate check before sharing code with teammates or deploying.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before reviewing any code, perform the following in order:
 

@@ -1,18 +1,22 @@
 ---
 import Logo from './Logo.astro';
-import { NPM, REPO, VERSION, url } from '../lib/site';
+import { NPM, REPO, VERSION } from '../lib/site';
+import { getLang, localeUrl, useTranslations } from '../i18n/ui';
 
+const lang = getLang(Astro.url);
+const t = useTranslations(lang);
 const path = Astro.url.pathname;
 const nav = [
-  { href: url('#skills'), label: 'Skills', active: path.includes('/skills/') },
-  { href: url('docs/'), label: 'Docs', active: path.includes('/docs') },
-  { href: url('changelog/'), label: 'Changelog', active: path.includes('/changelog') },
+  { href: localeUrl(lang, '#skills'), label: t('nav.skills'), active: path.includes('/skills/') },
+  { href: localeUrl(lang, 'docs/'), label: t('nav.docs'), active: path.includes('/docs') },
+  { href: localeUrl(lang, 'builder/'), label: t('nav.builder'), active: path.includes('/builder') },
+  { href: localeUrl(lang, 'changelog/'), label: t('nav.changelog'), active: path.includes('/changelog') },
 ];
 ---
 
 <header class="site-header sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md [@media(max-height:500px)]:static">
   <div class="container-site flex h-14 items-center gap-6">
-    <a href={url()} class="flex items-center gap-2 text-fg" aria-label="Musyskills home">
+    <a href={localeUrl(lang)} class="flex items-center gap-2 text-fg" aria-label="Musyskills home">
       <Logo class="size-5" />
       <span class="text-[15px] font-semibold tracking-[-0.02em]">musyskills</span>
     </a>
@@ -51,7 +55,9 @@ const nav = [
         type="button"
         data-theme-toggle
         class="grid size-9 place-items-center rounded-md text-muted transition-colors hover:text-fg"
-        aria-label="Switch to dark theme"
+        aria-label={t('theme.toDark')}
+        data-to-light={t('theme.toLight')}
+        data-to-dark={t('theme.toDark')}
       >
         <svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
           <circle cx="8" cy="8" r="6"></circle>
@@ -83,7 +89,8 @@ const nav = [
     root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const sync = () => {
     const next = current() === 'dark' ? 'light' : 'dark';
-    document.querySelector('[data-theme-toggle]')?.setAttribute('aria-label', `Switch to ${next} theme`);
+    const button = document.querySelector<HTMLElement>('[data-theme-toggle]');
+    button?.setAttribute('aria-label', (next === 'light' ? button.dataset.toLight : button.dataset.toDark) ?? `Switch to ${next} theme`);
   };
   document.addEventListener('astro:page-load', sync);
   document.addEventListener('click', (event) => {

@@ -37,9 +37,18 @@ const toc = [
     ],
   },
   {
+    group: 'Create and share',
+    items: [
+      { id: 'write-your-own-skill', title: 'Write your own skill' },
+      { id: 'skills-from-github', title: 'Skills from GitHub' },
+      { id: 'github-action', title: 'GitHub Action' },
+    ],
+  },
+  {
     group: 'Other ways to install',
     items: [
       { id: 'claude-code-plugin', title: 'Claude Code plugin' },
+      { id: 'mcp-server', title: 'MCP server' },
       { id: 'manual-install', title: 'Manual install' },
     ],
   },
@@ -93,7 +102,7 @@ const app = '~/projects/my-app';
         <div class="doc">
           <h2 id="what-is-musyskills">What Musyskills is</h2>
           <p>
-            Musyskills (Must be Yours Skills) is a set of agent skills for developers. A skill is one Markdown file,
+            Musyskills (Must be Yours Skills) is a set of agent skills for developers and the people who ship software with them, grouped in four packs: development, marketing, product, and support. A skill is one Markdown file,
             <code>SKILL.md</code>, that teaches your coding agent a workflow: what to check first, which steps to follow,
             and which rules never to break. Your agent reads the skill when your request matches it, or when you call it
             by name, and then follows the same steps every time.
@@ -195,17 +204,32 @@ const app = '~/projects/my-app';
           </p>
 
           <h2 id="install-with-the-cli">Install skills with the CLI</h2>
-          <p>See every skill with a one-line description first:</p>
+          <p>See every skill with its category and a one-line description first:</p>
         </div>
         <Command class="mt-5" lines={['npx musyskills list']} />
-        <Output class="mt-3">{`apply-review-feedback  Implement fixes for existing code review comments or requested changes...
-code-changes-review    Review modified or staged code for correctness, security, readability...
-explain-changes        Summarize and explain the current uncommitted or unpushed code changes...
-pr-draft               Prepare or update a pull request title and description for the current...
-prd-generator          Generate a structured Product Requirements Document (PRD) by interviewing...
-project-explanation    Understand a project comprehensively and explain it clearly to the user.
-push-to-origin         Reviews uncommitted changes, excludes files that shouldn't be committed...
-release                Cut a new release from the changes recorded under [Unreleased] in CHANGELOG.md.`}</Output>
+        <Output class="mt-3">{`adr-writer             development  Record an architecture decision as a numbered Architecture Decision Record (ADR) in the...
+apply-review-feedback  development  Implement fixes for existing code review comments or requested changes on a pull reques...
+changelog-entry        development  Write entries for the current changes under the [Unreleased] section of the changelog, ...
+code-changes-review    development  Review modified or staged code for correctness, security, readability, DRY-ness, perfor...
+debug-investigate      development  Diagnose a bug, failing test, crash, flaky test, or wrong output by reproducing it, gat...
+dependency-upgrade     development  Upgrade outdated or named dependencies safely.
+explain-changes        development  Summarize and explain the current uncommitted or unpushed code changes in a repository,...
+onboarding-guide       development  Explore a codebase and write ONBOARDING.md for new contributors, covering prerequisites...
+pr-draft               development  Prepare or update a pull request title and description for the current branch's changes...
+prd-generator          development  Generate a structured Product Requirements Document (PRD) by interviewing the user abou...
+project-explanation    development  Understand a project comprehensively and explain it clearly to the user.
+push-to-origin         development  Reviews uncommitted changes, excludes files that shouldn't be committed, creates a well...
+release                development  Cut a new release from the changes recorded under [Unreleased] in CHANGELOG.md.
+security-check         development  Run a read-only security review of the current changes (the default) or the whole repos...
+write-tests            development  Write tests for the current changes, or for a named file or function, using the project...
+landing-copy           marketing    Write or rewrite landing page copy (headline, subheadline, feature sections, social pro...
+release-announcement   marketing    Turn a released version's changelog entries into ready-to-edit announcement drafts (a b...
+seo-meta               marketing    Write or fix the page title, meta description, canonical URL, Open Graph tags, and X (T...
+feedback-triage        product      Group a batch of user feedback (GitHub issues, support tickets, survey answers, app rev...
+meeting-to-tasks       product      Turn meeting notes or a transcript into a clear list of decisions, action items with ow...
+user-stories           product      Break a PRD, feature brief, or epic into small, independent user stories with Given/Whe...
+docs-from-code         support      Write or update user-facing documentation (usage guides, command and option references,...
+faq-from-issues        support      Build or update an FAQ from questions users really ask in closed GitHub issues, discuss...`}</Output>
         <div class="doc">
           <p>Then install one skill, several, or all of them:</p>
         </div>
@@ -213,6 +237,22 @@ release                Cut a new release from the changes recorded under [Unrele
           <Command lines={['npx musyskills add pr-draft']} />
           <Command lines={['npx musyskills add pr-draft push-to-origin release']} />
           <Command lines={['npx musyskills add --all']} />
+        </div>
+        <div class="doc">
+          <p>
+            Not sure of the names? Run <code>npx musyskills add</code> with no names in a terminal. The CLI lists the
+            skills by category with numbers and asks which to install. Answer with numbers, ranges such as
+            <code>1-3</code>, skill names, a category such as <code>development</code>, or <code>all</code>, separated
+            by commas.
+          </p>
+          <p>
+            Skills are grouped in packs by category. Install a whole pack with <code>--pack</code>, alone or together with
+            named skills, and see what a pack holds with <code>list --pack</code>:
+          </p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-2">
+          <Command lines={['npx musyskills add --pack development']} />
+          <Command lines={['npx musyskills list --pack development']} />
         </div>
         <div class="doc">
           <p>The CLI prints which tools it detected and what it did in each folder:</p>
@@ -402,18 +442,104 @@ ${app}/.claude/skills (claude)
   skipped pr-draft: was edited after install (use --force to overwrite)`}</Output>
         <div class="doc">
           <p>
+            To see exactly what you changed, compare your copy with the one in this version:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills diff pr-draft']} />
+        <Output class="mt-3">{`${app}/.claude/skills
+--- installed/SKILL.md
++++ musyskills 2.2.0/SKILL.md
+@@ -82,4 +82,3 @@
+ 4. **Testing Notes** — How the change was tested, or a note if testing is not applicable.
+ 5. **Breaking Changes** — If applicable, describe what breaks and what consumers of this code need to do.
+ 6. **Related Issues** — Links to relevant issues or tickets if provided by the user. Omit if none.
+-my team note`}</Output>
+        <div class="doc">
+          <p>
             To replace your edited copy with the released one, add <code>--force</code>. Keep a copy of your changes
             first if you want them back.
+          </p>
+          <h3>Add project rules without editing the skill</h3>
+          <p>
+            The better way to fit a skill to your team is a <code>SKILL.local.md</code> file next to its
+            <code>SKILL.md</code>, for example <code>.claude/skills/pr-draft/SKILL.local.md</code>. Every Musyskills skill
+            reads that file first, and its rules add to the skill and win where they conflict. musyskills never counts it
+            as an edit, keeps it when it updates the skill, and does not remove a skill that has one unless you add
+            <code>--force</code>. So your rules stay while the skill keeps getting fixes.
           </p>
 
           <h2 id="share-with-your-team">Share with your team</h2>
           <p>
-            Project skills are ordinary files. Commit the skills folder, including <code>.musyskills.json</code>, and
-            everyone who clones the repository gets the same skills. Anyone can later run
-            <code>npx musyskills@latest update</code> and commit the result.
+            In a project, <code>add</code> also writes <code>musyskills.json</code> in the project root. It lists the
+            skills, the tools, and the musyskills version, so the whole team works from the same list. Commit it. Add
+            <code>--no-save</code> to install without recording.
           </p>
         </div>
-        <Command class="mt-5" lines={['git add .claude/skills', 'git commit -m "chore: add musyskills skills"']} />
+        <Output class="mt-5">{`{
+  "version": "2.2.0",
+  "tools": [
+    "claude"
+  ],
+  "skills": {
+    "pr-draft": {},
+    "push-to-origin": {}
+  }
+}`}</Output>
+        <div class="doc">
+          <p>There are two ways to share the skills themselves.</p>
+          <h3>Commit the skills</h3>
+          <p>
+            Skills are ordinary files. Commit the skills folder, including <code>.musyskills.json</code>, and everyone who
+            clones the repository gets them. Anyone can later run <code>npx musyskills@latest update</code> and commit
+            the result; <code>update</code> also moves the version in <code>musyskills.json</code>.
+          </p>
+        </div>
+        <Command class="mt-5" lines={['git add musyskills.json .claude/skills', 'git commit -m "chore: add musyskills skills"']} />
+        <div class="doc">
+          <h3>Install from musyskills.json</h3>
+          <p>
+            Or keep the skills out of git and let each person install them. Ignore the skill folders but keep any
+            <code>SKILL.local.md</code> project rules, so they are shared:
+          </p>
+        </div>
+        <Output class="mt-5">{`# .gitignore
+.claude/skills/*
+!.claude/skills/*/
+.claude/skills/*/*
+!.claude/skills/*/SKILL.local.md`}</Output>
+        <div class="doc">
+          <p>After cloning, one command installs every listed skill for every listed tool:</p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills@2.2.0 install']} />
+        <Output class="mt-3">{`${app}/.claude/skills (claude)
+  installed pr-draft
+  installed push-to-origin`}</Output>
+        <div class="doc">
+          <p>
+            Use the version written in <code>musyskills.json</code>. If it differs from the CLI you run, musyskills stops
+            and prints the exact command to use instead, so nobody installs a different version by accident.
+          </p>
+          <h3>Check in CI</h3>
+          <p>
+            <code>verify</code> checks that every skill in <code>musyskills.json</code> is installed, current, and not
+            edited. It prints one line per problem and exits with <code>1</code>, so a CI job fails when skills drift:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills@2.2.0 verify']} />
+        <Output class="mt-3">{`OK: 2 skills match musyskills.json in 1 folder.`}</Output>
+        <div class="doc">
+          <p>In GitHub Actions, after the install step if the skills are not committed:</p>
+        </div>
+        <Output class="mt-5">{`- uses: actions/setup-node@v4
+  with:
+    node-version: 24
+- run: npx musyskills@2.2.0 install
+- run: npx musyskills@2.2.0 verify`}</Output>
+        <div class="doc">
+          <p>
+            Or use the <a href="#github-action">Musyskills GitHub Action</a> with <code>verify: true</code>.
+          </p>
+        </div>
 
         <div class="doc">
           <h2 id="remove">Remove</h2>
@@ -428,6 +554,106 @@ ${app}/.claude/skills (claude)
             To remove everything, list every skill by name, as shown by <code>npx musyskills list</code>. When the last
             skill in a folder is removed, <code>.musyskills.json</code> is deleted too. Add <code>--force</code> to also
             remove skills you edited.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="write-your-own-skill">Write your own skill</h2>
+          <p>
+            Start a skill from the Musyskills template. <code>new</code> creates a folder with <code>SKILL.md</code> in the
+            current directory. Add <code>--category</code> (<code>development</code>, <code>marketing</code>,
+            <code>product</code>, or <code>support</code>; the default is <code>development</code>) and
+            <code>--reference</code> to also create <code>REFERENCE.md</code> for long checklists and their sources:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills new release-notes --category marketing --reference']} />
+        <Output class="mt-3">{`Created release-notes/SKILL.md
+Created release-notes/REFERENCE.md
+Next: edit SKILL.md, then run \`musyskills lint release-notes\`.`}</Output>
+        <div class="doc">
+          <p>
+            Fill in each section, then check the skill with <code>lint</code>. It runs the same checks as the Musyskills
+            repository: the frontmatter and category, the required sections, that every reference file is named in
+            <code>SKILL.md</code>, and that slash commands name real skills. Point it at one skill or at a folder of
+            skills:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills lint release-notes']} />
+        <Output class="mt-3">{`OK: 1 skill checked.`}</Output>
+        <div class="doc">
+          <p>
+            Each problem is printed as <code>skill/file: message</code> and the command exits with <code>1</code>. If your
+            skills mention each other's slash commands and live in different folders, pass the other folder with
+            <code>--known &lt;dir&gt;</code>.
+          </p>
+          <p>
+            Prefer a form? The <a href={url('builder/')}>skill builder</a> writes <code>SKILL.md</code> and an optional
+            <code>REFERENCE.md</code> in your browser and checks them with the same rules as you type. Nothing is sent
+            anywhere; copy or download the result.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="skills-from-github">Skills from GitHub</h2>
+          <p>
+            Install a skill someone else published by naming its folder on GitHub. Add <code>@</code> and a tag, branch,
+            or commit to choose a version; without it, the default branch is used:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['npx musyskills add github:acme/skills/skills/haiku-commit@v1.0.0']} />
+        <div class="doc">
+          <p>
+            A skill is instructions your agent will follow, so musyskills treats one from GitHub like code from the
+            internet. Before it writes anything, it:
+          </p>
+          <ul>
+            <li>resolves the ref to one commit, and downloads only text files (at most 50 files and 1 MB);</li>
+            <li>
+              scans the files for warning signs: a download piped into a shell, reads of SSH keys or credentials, URLs
+              that collect data, hidden Unicode characters, long encoded blobs, and instructions to skip asking you or to
+              ignore earlier instructions;
+            </li>
+            <li>prints the warnings, the file list, and the whole <code>SKILL.md</code>;</li>
+            <li>asks you to type the skill's name to install it. Anything else cancels.</li>
+          </ul>
+          <p>
+            The scan catches common tricks, not every one: read the skill. In a project, <code>musyskills.json</code>
+            records the source, the commit, and a hash of the files:
+          </p>
+        </div>
+        <Output class="mt-5">{`"haiku-commit": {
+  "source": "github:acme/skills/skills/haiku-commit",
+  "commit": "9f1c2e…",
+  "hash": "4b7d0a…"
+}`}</Output>
+        <div class="doc">
+          <p>
+            <code>install</code> downloads that exact commit and refuses it if the files no longer match the hash.
+            <code>verify</code> checks the hash without the network. <code>update</code> never moves a pin: to move to
+            a new version, run <code>add</code> again with the new ref and review it. A skill from GitHub cannot use
+            the name of a bundled skill. For private repositories, or to avoid GitHub's rate limit, set
+            <code>GITHUB_TOKEN</code>; it is sent only to GitHub.
+          </p>
+        </div>
+
+        <div class="doc">
+          <h2 id="github-action">GitHub Action</h2>
+          <p>
+            The Musyskills Action runs <code>lint</code> on your skills, and with <code>verify: true</code> also checks
+            installed skills against <code>musyskills.json</code>. Use it in a repository where you write skills, or in
+            a project that installs them:
+          </p>
+        </div>
+        <Output class="mt-5">{`- uses: actions/checkout@v4
+- uses: ahmadammarm/musyskills@v2
+  with:
+    path: skills        # folders to lint; '' to skip
+    verify: true        # also run musyskills verify`}</Output>
+        <div class="doc">
+          <p>
+            It runs the musyskills version written in <code>musyskills.json</code>, or the latest 2.x when there is
+            none. Set <code>version</code> to pin another, and <code>working-directory</code> if the project is not at
+            the repository root.
           </p>
         </div>
 
@@ -457,7 +683,32 @@ ${app}/.claude/skills (claude)
           <p>
             Use either the plugin or the CLI for Claude Code, not both, so the same skill is not loaded twice.
           </p>
+        </div>
 
+        <div class="doc">
+          <h2 id="mcp-server">MCP server</h2>
+          <p>
+            For an MCP client without a skills folder, <code>musyskills mcp</code> serves every skill as an MCP prompt,
+            and every skill file as a resource, over stdio. Pick a skill from the client's prompt list, the way you would
+            type a slash command. Add it to Claude Code with:
+          </p>
+        </div>
+        <Command class="mt-5" lines={['claude mcp add musyskills -- npx -y musyskills mcp']} />
+        <div class="doc">
+          <p>Most other clients take a JSON entry like this one:</p>
+        </div>
+        <Output class="mt-5">{`{
+  "mcpServers": {
+    "musyskills": { "command": "npx", "args": ["-y", "musyskills", "mcp"] }
+  }
+}`}</Output>
+        <div class="doc">
+          <p>
+            The server serves the skills bundled with that version of the CLI. It has no tools and changes no files.
+          </p>
+        </div>
+
+        <div class="doc">
           <h2 id="manual-install">Manual install</h2>
           <ol>
             <li>Download or clone the <a href={`${REPO}/tree/main/skills`}>skills folder</a>.</li>
@@ -510,10 +761,17 @@ ${app}/.claude/skills (claude)
             <thead><tr><th>Command</th><th>What it does</th></tr></thead>
             <tbody>
               <tr><td><code>list</code></td><td>List every available skill with its description.</td></tr>
-              <tr><td><code>add &lt;skill...&gt;</code></td><td>Install or update the named skills. Use <code>--all</code> for every skill.</td></tr>
+              <tr><td><code>add &lt;skill...&gt;</code></td><td>Install or update the named skills. Use <code>--all</code> for every skill, or no names to pick from a list.</td></tr>
+              <tr><td><code>add github:owner/repo/path[@ref]</code></td><td>Install a skill from GitHub after you review it, pinned to one commit and a hash.</td></tr>
               <tr><td><code>update</code></td><td>Update every skill musyskills installed, in all tool folders.</td></tr>
+              <tr><td><code>install</code></td><td>Install the skills and tools listed in the project's <code>musyskills.json</code>.</td></tr>
+              <tr><td><code>verify</code></td><td>Check that installed skills match <code>musyskills.json</code>. Exits <code>1</code> on any difference.</td></tr>
+              <tr><td><code>diff &lt;skill&gt;</code></td><td>Show how an installed skill differs from the copy in this version.</td></tr>
               <tr><td><code>remove &lt;skill...&gt;</code></td><td>Remove the named skills that musyskills installed.</td></tr>
               <tr><td><code>doctor</code></td><td>Show detected tools, skills folders, and the state of each skill.</td></tr>
+              <tr><td><code>new &lt;name&gt;</code></td><td>Start a new skill in <code>./&lt;name&gt;</code> from the template.</td></tr>
+              <tr><td><code>lint [path...]</code></td><td>Check skills you wrote: one skill folder, or a folder of them. Exits <code>1</code> on any problem.</td></tr>
+              <tr><td><code>mcp</code></td><td>Serve every skill as an MCP prompt over stdio.</td></tr>
             </tbody>
           </table></div>
           <div class="table-scroll"><table>
@@ -523,6 +781,11 @@ ${app}/.claude/skills (claude)
               <tr><td><code>-g, --global</code></td><td>Use your user folder instead of the current project.</td></tr>
               <tr><td><code>-p, --profile &lt;name&gt;</code></td><td>With <code>--global</code>, the Claude Code profile: <code>work</code> for <code>~/.claude-work</code>, <code>default</code> for <code>~/.claude</code>. Repeat or comma-separate for several.</td></tr>
               <tr><td><code>-a, --all</code></td><td>With <code>add</code>, every skill.</td></tr>
+              <tr><td><code>--pack &lt;name&gt;</code></td><td>With <code>add</code> or <code>list</code>, every skill in a category. Repeat or comma-separate for several.</td></tr>
+              <tr><td><code>--no-save</code></td><td>With <code>add</code> or <code>remove</code>, leave <code>musyskills.json</code> as it is.</td></tr>
+              <tr><td><code>--category &lt;c&gt;</code></td><td>With <code>new</code>: <code>development</code>, <code>marketing</code>, <code>product</code>, or <code>support</code>.</td></tr>
+              <tr><td><code>--reference</code></td><td>With <code>new</code>, also create <code>REFERENCE.md</code>.</td></tr>
+              <tr><td><code>--known &lt;dir&gt;</code></td><td>With <code>lint</code>, a folder of other skills that slash commands may name.</td></tr>
               <tr><td><code>-f, --force</code></td><td>Overwrite or remove skills you edited or that musyskills did not install.</td></tr>
               <tr><td><code>-h, --help</code></td><td>Show help.</td></tr>
               <tr><td><code>-v, --version</code></td><td>Show the CLI version.</td></tr>

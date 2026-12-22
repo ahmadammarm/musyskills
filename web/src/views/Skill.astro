@@ -1,0 +1,151 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Command from '../components/Command.astro';
+import { REPO, summary, triggerPhrases } from '../lib/site';
+import { categoryNames, getLang, localeUrl, useHtmlTranslations, useTranslations } from '../i18n/ui';
+
+interface Props {
+  skill: CollectionEntry<'skills'>;
+  prev?: CollectionEntry<'skills'>;
+  next?: CollectionEntry<'skills'>;
+}
+
+const { skill, prev, next } = Astro.props;
+const lang = getLang(Astro.url);
+const t = useTranslations(lang);
+const th = useHtmlTranslations(lang);
+const { Content, headings } = await render(skill);
+const reference = (await getCollection('references')).find((r) => r.id === skill.id);
+const Reference = reference ? (await render(reference)).Content : null;
+const toc = [
+  ...headings.filter((h) => h.depth === 2),
+  ...(reference ? [{ slug: 'reference', text: t('skill.reference') }] : []),
+];
+const hint = skill.data['argument-hint'];
+const category = skill.data.metadata.category;
+const phrases = triggerPhrases(skill.data.description);
+const code = (text: string) => `<code class="font-mono text-[13px] text-fg">${text}</code>`;
+---
+
+<Base title={skill.id} description={summary(skill.data.description)}>
+  <div class="container-site">
+    <div class="grid grid-cols-1 gap-12 py-12 sm:py-14 lg:grid-cols-[minmax(0,1fr)_200px] lg:gap-16 lg:py-16">
+      <article class="min-w-0">
+        <nav aria-label="Breadcrumb" class="font-mono text-[13px] text-muted">
+          <a href={localeUrl(lang, '#skills')} class="hover:text-fg">{t('skill.breadcrumb')}</a>
+          <span class="px-1.5 text-line-strong">/</span>
+          <span class="text-fg" aria-current="page">{skill.id}</span>
+        </nav>
+
+        <h1 class="mt-5 font-mono text-[clamp(1.625rem,1.3rem+1.6vw,2.25rem)] leading-tight font-medium tracking-[-0.03em] [overflow-wrap:anywhere]">
+          <span class="sr-only">{skill.id}</span>
+          <span aria-hidden="true" data-decrypt="700">{skill.id}</span>
+        </h1>
+        <p class="mt-4 max-w-[42rem] text-[16px] leading-7 text-muted" lang="en">{skill.data.description}</p>
+
+        <div class="mt-8 grid grid-cols-1 gap-3">
+          <Command lines={[`npx musyskills add ${skill.id}`]} />
+          <dl class="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-[13px]">
+            <div class="flex gap-2">
+              <dt class="text-muted">{t('skill.runWith')}</dt>
+              <dd class="font-mono text-fg">/{skill.id}{hint && <span class="text-muted"> {hint}</span>}</dd>
+            </div>
+            <div class="flex gap-2">
+              <dt class="text-muted">{t('skill.asPlugin')}</dt>
+              <dd class="font-mono text-fg">/musyskills:{skill.id}</dd>
+            </div>
+            <div class="flex gap-2">
+              <dt class="text-muted">{t('skill.pack')}</dt>
+              <dd>
+                <a href={localeUrl(lang, '#skills')} class="rounded-full border border-line px-2 py-0.5 font-mono text-[12px] text-fg hover:border-line-strong">
+                  {categoryNames[lang][category]}
+                </a>
+              </dd>
+            </div>
+            <div class="flex gap-2">
+              <dt class="text-muted">{t('skill.source')}</dt>
+              <dd>
+                <a href={`${REPO}/blob/main/skills/${skill.id}/SKILL.md`} class="font-mono text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">
+                  SKILL.md
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        {
+          phrases.length > 0 && (
+            <div class="mt-8">
+              <p class="font-mono text-[12px] tracking-[0.08em] text-muted uppercase">{t('skill.trySaying')}</p>
+              <ul class="mt-3 flex flex-wrap gap-2">
+                {phrases.map((p) => (
+                  <li class="rounded-lg border border-line bg-subtle px-3 py-1.5 text-[13.5px]" lang="en">
+                    “{p}”
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        <div class="doc mt-4" lang="en">
+          <Content />
+        </div>
+
+        {
+          Reference && (
+            <section class="mt-12 border-t border-line pt-8">
+              <h2 id="reference" class="scroll-mt-20 text-[22px] font-semibold tracking-[-0.03em]">{t('skill.reference')}</h2>
+              <p class="mt-2 text-[14px] text-muted" set:html={th('skill.referenceNote', { file: code('REFERENCE.md') })} />
+              <details class="mt-4 rounded-lg border border-line">
+                <summary class="cursor-pointer px-4 py-3 text-[14px] font-medium">{t('skill.showReference')}</summary>
+                <div class="doc border-t border-line px-4 pb-4" lang="en">
+                  <Reference />
+                </div>
+              </details>
+            </section>
+          )
+        }
+
+        <nav aria-label={t('skill.more')} data-spotlight-group data-reveal class="mt-16 grid grid-cols-1 gap-3 border-t border-line pt-8 sm:grid-cols-2">
+          {
+            prev ? (
+              <a href={localeUrl(lang, `skills/${prev.id}/`)} class="spotlight overflow-hidden rounded-lg border border-line px-4 py-3 transition-colors hover:border-line-strong">
+                <span class="block text-[12px] text-muted">{t('skill.previous')}</span>
+                <span class="font-mono text-[14px]">{prev.id}</span>
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next && (
+              <a href={localeUrl(lang, `skills/${next.id}/`)} class="spotlight overflow-hidden rounded-lg border border-line px-4 py-3 text-right transition-colors hover:border-line-strong">
+                <span class="block text-[12px] text-muted">{t('skill.next')}</span>
+                <span class="font-mono text-[14px]">{next.id}</span>
+              </a>
+            )
+          }
+        </nav>
+      </article>
+
+      <aside class="hidden lg:block">
+        <div class="sticky top-24">
+          <p class="font-mono text-[12px] tracking-[0.08em] text-muted uppercase">{t('skill.onThisPage')}</p>
+          <ul class="mt-3 space-y-2 border-l border-line text-[13.5px]">
+            {
+              toc.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`} class="-ml-px block border-l border-transparent pl-3 text-muted transition-colors hover:border-fg hover:text-fg">
+                    {h.text}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>

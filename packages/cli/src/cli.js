@@ -1,12 +1,18 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findProfiles } from './targets.js';
-import { listSkills } from './skills.js';
-import { installSkills, readManifest, removeSkills, skillState } from './install.js';
+import { LOCAL_FILE, listSkills, readSkillFiles, templatesDir } from './skills.js';
+import { unifiedDiff } from './diff.js';
+import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
+import { installSkills, pinnedState, readManifest, removeSkills, skillState } from './install.js';
+import { CONFIG, compareVersions, readConfig, writeConfig } from './config.js';
+import { createMcpServer, serveStdio } from './mcp.js';
+import { UsageError } from './errors.js';
+import { fetchSkill, hashStaged, isRemoteSpec, parseSource, scanRisks, stageFiles } from './remote.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
 
@@ -14,10 +20,18 @@ const HELP = `musyskills ${pkg.version} - install AI agent skills
 
 Usage:
   musyskills list                      List available skills
-  musyskills add <skill...> [--all]    Install skills
+  musyskills add <skill...> [--all]    Install skills (with no names, pick from a list)
+  musyskills add github:owner/repo/path[@ref]
+                                       Install a skill from GitHub, pinned to one commit
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
+  musyskills install                   Install the skills and tools listed in musyskills.json
+  musyskills verify                    Check that installed skills match musyskills.json (for CI)
+  musyskills diff <skill>              Show how an installed skill differs from this version
   musyskills doctor                    Show where skills are installed and their state
+  musyskills new <name>                Start a new skill in ./<name> from the template
+  musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
+  musyskills mcp                       Serve every skill as an MCP prompt over stdio
 
 Options:
   -t, --tool <name>     claude, codex, cursor, antigravity (repeatable).
@@ -27,8 +41,14 @@ Options:
                         work for ~/.claude-work (repeatable). Without it, an
                         interactive terminal asks; otherwise ~/.claude is used.
   -a, --all             With add: install every skill
+      --pack <name>     With add or list: every skill in a category
+                        (development, marketing, product, support)
+      --known <dir>     With lint: a folder of other skills that slash commands may name
+      --category <c>    With new: development, marketing, product, or support
+      --reference       With new: also create REFERENCE.md
   -f, --force           Overwrite or remove skills you edited or did not install
                         with musyskills
+      --no-save         With add or remove: leave musyskills.json as it is
   -h, --help            Show this help
   -v, --version         Show the version
 
@@ -40,8 +60,9 @@ Examples:
 
 const REASONS = {
   foreign: 'exists but was not installed by musyskills (use --force to overwrite)',
-  modified: 'was edited after install (use --force to overwrite)',
+  modified: 'was edited after install (see: musyskills diff <name>; use --force to overwrite)',
   missing: 'is not installed',
+  local: 'has SKILL.local.md with your project rules (use --force to delete it too)',
 };
 
 export async function main(
@@ -52,7 +73,9 @@ export async function main(
     env = process.env,
     log = console.log,
     stdin = process.stdin,
+    stdout = process.stdout,
     ask = makeAsk(stdin),
+    fetch = globalThis.fetch,
   } = {},
 ) {
   let parsed;
@@ -60,6 +83,7 @@ export async function main(
     parsed = parseArgs({
       args: argv,
       allowPositionals: true,
+      allowNegative: true,
       options: {
         tool: { type: 'string', short: 't', multiple: true },
         global: { type: 'boolean', short: 'g' },
@@ -68,6 +92,11 @@ export async function main(
         force: { type: 'boolean', short: 'f' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
+        known: { type: 'string', multiple: true },
+        category: { type: 'string' },
+        reference: { type: 'boolean' },
+        save: { type: 'boolean', default: true },
+        pack: { type: 'string', multiple: true },
       },
     });
   } catch (e) {
@@ -82,32 +111,97 @@ export async function main(
   const skills = listSkills();
   const ctx = { cwd, home, global: Boolean(opts.global) };
   const profiles = parseProfiles(opts, ctx);
-  const io = { log, ask, env };
+  const io = { log, ask, env, fetch };
 
   switch (command) {
     case 'list': {
+      const packs = parsePacks(opts.pack);
+      if (packs) {
+        const inPacks = skills.filter((s) => packs.includes(s.category));
+        // Defensive: every category ships skills today, but a new category may start empty.
+        if (inPacks.length === 0) return log(`No skills in the ${packs.join(', ')} pack yet.`);
+        const w = Math.max(...inPacks.map((s) => s.name.length));
+        for (const s of displayOrder(inPacks)) log(`${s.name.padEnd(w)}  ${s.category.padEnd(11)}  ${firstSentence(s.description)}`);
+        return;
+      }
       const width = Math.max(...skills.map((s) => s.name.length));
-      for (const s of skills) log(`${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+      for (const s of displayOrder(skills)) log(`${s.name.padEnd(width)}  ${(s.category || '-').padEnd(11)}  ${firstSentence(s.description)}`);
       return;
     }
     case 'add': {
-      const chosen = opts.all ? skills : pickSkills(skills, args);
-      if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
-      const tools = await resolveTools(opts.tool, profiles, ctx, io);
-      for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
-        report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
+      const remoteSpecs = args.filter(isRemoteSpec);
+      const names = args.filter((a) => !isRemoteSpec(a));
+      const packs = parsePacks(opts.pack);
+      let chosen;
+      if (opts.all) chosen = skills;
+      else if (remoteSpecs.length && names.length === 0 && !packs) chosen = [];
+      else if (packs) {
+        const fromPacks = skills.filter((s) => packs.includes(s.category));
+        // Defensive, as in list: a new category may start empty.
+        if (fromPacks.length === 0) throw new UsageError(`No skills in the ${packs.join(', ')} pack yet.`);
+        const named = new Set(pickSkills(skills, names).map((s) => s.name));
+        chosen = skills.filter((s) => named.has(s.name) || packs.includes(s.category));
+      } else chosen = names.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, names);
+      if (chosen.length === 0 && remoteSpecs.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
+      const saving = !ctx.global && opts.save;
+      const existing = !ctx.global ? readConfig(cwd) : null;
+      if (existing?.version && existing.version !== pkg.version) {
+        throw new Error(
+          `${CONFIG} pins musyskills ${existing.version}; this is ${pkg.version}. Run: npx musyskills@${existing.version} add ${args.join(' ')}`.trimEnd() +
+            ` (or move the project with: npx musyskills@${pkg.version} update)`,
+        );
+      }
+      const config = saving ? (existing ?? { version: pkg.version, tools: [], skills: {} }) : null;
+      if (remoteSpecs.length && !ask) {
+        throw new UsageError('Installing a skill from GitHub asks you to review and confirm it. Run this command in an interactive terminal.');
+      }
+      const remote = [];
+      try {
+        for (const spec of remoteSpecs) remote.push(await prepareRemote(spec, skills, io));
+        const tools =
+          !opts.tool && !profiles && existing?.tools.length ? existing.tools : await resolveTools(opts.tool, profiles, ctx, io);
+        for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
+          report(log, dir, installSkills(dir.path, [...chosen, ...remote], { version: pkg.version, force: opts.force }));
+        }
+        if (config) {
+          for (const s of chosen) config.skills[s.name] ??= {};
+          for (const s of remote) config.skills[s.name] = { source: s.source, commit: s.commit, hash: s.hash };
+          writeConfig(cwd, { ...config, version: pkg.version, tools: [...config.tools, ...tools] });
+        }
+      } finally {
+        cleanupRemote(remote);
       }
       return;
     }
     case 'remove': {
       if (args.length === 0) throw new UsageError('Name at least one skill to remove.');
+      const config = !ctx.global && opts.save ? readConfig(cwd) : null;
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
+      const removed = new Set();
+      const kept = new Set();
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
-        report(log, dir, removeSkills(dir.path, args, { force: opts.force }));
+        const results = removeSkills(dir.path, args, { force: opts.force });
+        for (const r of results) {
+          if (r.action === 'removed') removed.add(r.name);
+          else if (r.reason !== 'missing') kept.add(r.name);
+        }
+        report(log, dir, results);
+      }
+      // A skill not installed in any folder here can still be taken off the team's list.
+      for (const name of args) if (!kept.has(name) && config?.skills[name]) removed.add(name);
+      if (config && removed.size) {
+        for (const name of removed) delete config.skills[name];
+        writeConfig(cwd, config);
       }
       return;
     }
     case 'update': {
+      const pinned = !ctx.global ? readConfig(cwd) : null;
+      if (pinned?.version && compareVersions(pkg.version, pinned.version) < 0) {
+        throw new Error(
+          `${CONFIG} pins musyskills ${pinned.version}, newer than this ${pkg.version}. Run: npx musyskills@${pinned.version} update`,
+        );
+      }
       const tools = opts.tool ? validateTools(opts.tool) : profiles ? ['claude'] : TOOL_NAMES;
       let any = false;
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'all' })) {
@@ -118,6 +212,7 @@ export async function main(
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
       if (!any) log('No skills installed by musyskills were found. Use "musyskills add" first.');
+      if (pinned && any) writeConfig(cwd, { ...pinned, version: pkg.version });
       return;
     }
     case 'doctor': {
@@ -134,18 +229,189 @@ export async function main(
         const rows = skills
           .map((s) => [s.name, skillState(dir.path, s, manifest)])
           .filter(([, state]) => state !== 'missing');
-        if (rows.length === 0) continue;
+        const fromGitHub = Object.entries(manifest.skills).filter(([, e]) => e.source);
+        if (rows.length === 0 && fromGitHub.length === 0) continue;
         log(`\n${dir.path} (${dir.labels.join(', ')})`);
         for (const [name, state] of rows) log(`  ${name}: ${state}`);
+        for (const [name, e] of fromGitHub) log(`  ${name}: from ${e.source} at ${e.commit.slice(0, 7)}`);
       }
       return;
     }
+    case 'install': {
+      if (ctx.global) throw new UsageError("install works on a project's musyskills.json; run it without --global.");
+      if (opts.tool) throw new UsageError(`install uses the tools listed in ${CONFIG}. To add a tool, run: musyskills add <skill...> --tool <name>`);
+      const config = loadProjectConfig(cwd, 'install', skills);
+      const chosen = skills.filter((s) => s.name in config.skills && !config.skills[s.name].source);
+      const remote = [];
+      try {
+        for (const [name, pin] of Object.entries(config.skills)) {
+          if (pin.source) remote.push(await fetchPinned(name, pin, io));
+        }
+        const tools = config.tools.length ? validateTools(config.tools) : await resolveTools(undefined, null, ctx, io);
+        for (const dir of await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'ask' })) {
+          report(log, dir, installSkills(dir.path, [...chosen, ...remote], { version: pkg.version, force: opts.force }));
+        }
+      } finally {
+        cleanupRemote(remote);
+      }
+      return;
+    }
+    case 'verify': {
+      if (ctx.global) throw new UsageError("verify works on a project's musyskills.json; run it without --global.");
+      const config = loadProjectConfig(cwd, 'verify', skills);
+      const chosen = skills.filter((s) => s.name in config.skills && !config.skills[s.name].source);
+      const pinned = Object.entries(config.skills).filter(([, pin]) => pin.source);
+      const detected = detectTools(ctx);
+      const tools = config.tools.length ? validateTools(config.tools) : detected.length ? detected : ['claude'];
+      const LABELS = { missing: 'is missing', outdated: 'is outdated', modified: 'was edited after install', foreign: 'was not installed by musyskills' };
+      const problems = [];
+      const dirs = await resolveDirs(tools, ctx, { ...io, profiles: null, mode: 'all' });
+      for (const dir of dirs) {
+        const manifest = readManifest(dir.path);
+        for (const s of chosen) {
+          const state = skillState(dir.path, s, manifest);
+          if (state === 'current') continue;
+          problems.push({ name: s.name, state });
+          log(`${dir.path}: ${s.name} ${LABELS[state]}`);
+        }
+        for (const [name, pin] of pinned) {
+          const state = pinnedState(dir.path, name, pin, manifest);
+          if (state === 'current') continue;
+          problems.push({ name, state });
+          log(`${dir.path}: ${name} ${state === 'outdated' ? `is not at the commit ${CONFIG} pins` : LABELS[state]}`);
+        }
+      }
+      if (problems.length) {
+        const first = problems[0];
+        const hint = first.state === 'modified' ? `musyskills diff ${first.name}` : `npx musyskills@${config.version || pkg.version} install`;
+        throw new Error(`${problems.length} problem${problems.length === 1 ? '' : 's'} found. Run: ${hint}`);
+      }
+      const n = chosen.length + pinned.length;
+      log(`OK: ${n} ${n === 1 ? 'skill matches' : 'skills match'} ${CONFIG} in ${dirs.length} folder${dirs.length === 1 ? '' : 's'}.`);
+      return;
+    }
+    case 'diff': {
+      if (args.length !== 1) throw new UsageError('Name one skill, for example: musyskills diff pr-draft');
+      const [skill] = pickSkills(skills, args);
+      const detected = detectTools(ctx);
+      const tools = opts.tool ? validateTools(opts.tool) : detected.length ? detected : TOOL_NAMES;
+      let found = 0;
+      for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'all' })) {
+        const dest = join(dir.path, skill.name);
+        if (skillState(dir.path, skill, readManifest(dir.path)) === 'missing') continue;
+        found++;
+        const mine = readSkillFiles(dest);
+        delete mine[LOCAL_FILE];
+        const theirs = readSkillFiles(skill.path);
+        const files = [...new Set([...Object.keys(mine), ...Object.keys(theirs)])].sort();
+        const diffs = files
+          .map((f) => unifiedDiff(mine[f] ?? '', theirs[f] ?? '', { oldLabel: `installed/${f}`, newLabel: `musyskills ${pkg.version}/${f}` }))
+          .filter(Boolean);
+        if (diffs.length === 0) log(`${skill.name} in ${dir.path} matches musyskills ${pkg.version}.`);
+        else log(`${dir.path}\n${diffs.join('').trimEnd()}`);
+      }
+      if (!found) throw new UsageError(`${skill.name} is not installed here. Run "musyskills doctor" to see where skills are.`);
+      return;
+    }
+    case 'new':
+      return newCommand(args, opts, { cwd, log });
+    case 'lint':
+      return lintCommand(args, opts.known, { cwd, log, bundled: skills });
+    case 'mcp':
+      // stdout carries protocol messages only, so nothing here may log.
+      return serveStdio(createMcpServer({ skills, version: pkg.version }), stdin, stdout);
     default:
       throw new UsageError(`Unknown command "${command}". Run "musyskills --help".`);
   }
 }
 
-export class UsageError extends Error {}
+export { UsageError };
+
+/** The project's musyskills.json, checked against this CLI's version and skills. */
+function loadProjectConfig(cwd, command, skills) {
+  const config = readConfig(cwd);
+  if (!config) throw new UsageError(`No ${CONFIG} in this project. Create one with "musyskills add <skill...>".`);
+  if (config.version && config.version !== pkg.version) {
+    throw new Error(
+      `${CONFIG} was written by musyskills ${config.version}; this is ${pkg.version}. Run: npx musyskills@${config.version} ${command}`,
+    );
+  }
+  const known = new Set(skills.map((s) => s.name));
+  const unknown = Object.keys(config.skills).filter((n) => !known.has(n) && !config.skills[n].source);
+  for (const [name, pin] of Object.entries(config.skills)) {
+    if (!pin.source) continue;
+    if (parseSource(pin.source).name !== name || !/^[0-9a-f]{40}$/.test(pin.commit ?? '') || !/^[0-9a-f]{64}$/.test(pin.hash ?? '')) {
+      throw new Error(`${join(cwd, CONFIG)}: "${name}" needs a source whose folder is ${name}, a 40-character commit, and a 64-character hash.`);
+    }
+  }
+  if (unknown.length) {
+    throw new Error(`${join(cwd, CONFIG)} lists ${unknown.join(', ')}, which musyskills ${pkg.version} does not have.`);
+  }
+  return config;
+}
+
+function newCommand(args, { category = 'development', reference = false }, { cwd, log }) {
+  const [name, ...rest] = args;
+  if (!name || rest.length) throw new UsageError('Give one skill name, for example: musyskills new release-notes');
+  if (!NAME_PATTERN.test(name) || name.length > MAX_NAME_LENGTH) {
+    throw new UsageError(`"${name}" is not a valid skill name. Use lowercase letters, digits, and single hyphens, for example release-notes.`);
+  }
+  if (!CATEGORIES.includes(category)) {
+    throw new UsageError(`Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  const dir = join(cwd, name);
+  if (existsSync(dir)) throw new UsageError(`${name} already exists. Choose another name or remove the folder.`);
+
+  const fill = (file) => readFileSync(join(templatesDir(), file), 'utf8').replace(/\r\n/g, '\n').replaceAll('skill-name', name);
+  let skill = fill('SKILL.md').replace(/^( +category: )development$/m, `$1${category}`);
+  if (reference) {
+    skill = skill.replace(/^(2\. .*)$/m, "$1\n3. Read `REFERENCE.md` in this skill's folder before starting the Workflow.");
+  }
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'SKILL.md'), skill);
+  log(`Created ${name}/SKILL.md`);
+  if (reference) {
+    writeFileSync(join(dir, 'REFERENCE.md'), fill('REFERENCE.md'));
+    log(`Created ${name}/REFERENCE.md`);
+  }
+  log(`Next: edit SKILL.md, then run \`musyskills lint ${name}\`.`);
+}
+
+const hasSkill = (dir) => existsSync(join(dir, 'SKILL.md'));
+const subfolders = (dir) =>
+  existsSync(dir) && statSync(dir).isDirectory()
+    ? readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory()).sort().map((d) => join(dir, d))
+    : [];
+
+/** Skill folders to lint: a path that is a skill, or the skill folders right below it. */
+function findSkillDirs(path) {
+  if (hasSkill(path)) return [path];
+  return subfolders(path).filter(hasSkill);
+}
+
+function lintCommand(paths, known = [], { cwd, log, bundled }) {
+  const dirs = [];
+  for (const p of paths.length ? paths : ['.']) {
+    const found = findSkillDirs(resolve(cwd, p));
+    if (found.length === 0) throw new UsageError(`No SKILL.md found in ${p}.`);
+    dirs.push(...found);
+  }
+  const knownSkills = new Set([
+    ...dirs.map((d) => basename(d)),
+    ...bundled.map((s) => s.name),
+    ...known.flatMap((k) => subfolders(resolve(cwd, k)).map((d) => basename(d))),
+  ]);
+  let problems = 0;
+  for (const dir of dirs) {
+    const name = basename(dir);
+    for (const p of lintSkill({ name, files: readSkillFiles(dir) }, { knownSkills })) {
+      problems++;
+      log(`${name}/${p.file}: ${p.message}`);
+    }
+  }
+  if (problems) throw new Error(`${problems} problem${problems === 1 ? '' : 's'} found.`);
+  log(`OK: ${dirs.length} skill${dirs.length === 1 ? '' : 's'} checked.`);
+}
 
 /** A question-asker over the terminal, or null when there is no terminal. */
 function makeAsk(stdin) {
@@ -160,6 +426,60 @@ function makeAsk(stdin) {
   };
 }
 
+/** Skills grouped by category (in CATEGORIES order), then by name: the order the picker numbers. */
+function displayOrder(skills) {
+  const rank = (s) => (CATEGORIES.includes(s.category) ? CATEGORIES.indexOf(s.category) : CATEGORIES.length);
+  return [...skills].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+async function askSkills(skills, ask, log) {
+  const ordered = displayOrder(skills);
+  const width = Math.max(...ordered.map((s) => s.name.length));
+  let group;
+  ordered.forEach((s, i) => {
+    if (s.category !== group) {
+      group = s.category;
+      log(`${group || 'other'}:`);
+    }
+    log(`  ${String(i + 1).padStart(2)}) ${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const picked = pickFromList(await ask('Skills to install (numbers, ranges, names, a category, or all): '), ordered);
+      if (picked.length) return picked;
+      log('Pick at least one skill.');
+    } catch (e) {
+      log(e.message);
+    }
+  }
+  throw new UsageError('No skills chosen. Run again, or name them: musyskills add <skill...>');
+}
+
+/** "1,3-4, pr-draft, marketing" against the numbered list -> skills, in list order. */
+export function pickFromList(answer, ordered) {
+  const picked = new Set();
+  const byNumber = (n, part) => {
+    if (!Number.isInteger(n) || n < 1 || n > ordered.length) throw new Error(`There is no skill number ${part}.`);
+    return ordered[n - 1];
+  };
+  for (const part of String(answer).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean)) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (part === 'all') ordered.forEach((s) => picked.add(s));
+    else if (/^\d+$/.test(part)) picked.add(byNumber(Number(part), part));
+    else if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      if (from > to) throw new Error(`The range ${part} runs backwards; write it as ${to}-${from}.`);
+      for (let n = from; n <= to; n++) picked.add(byNumber(n, String(n)));
+    } else if (CATEGORIES.includes(part)) ordered.filter((s) => s.category === part).forEach((s) => picked.add(s));
+    else {
+      const skill = ordered.find((s) => s.name === part);
+      if (!skill) throw new Error(`Unknown choice "${part}". Use a number, a skill name, a category, or all.`);
+      picked.add(skill);
+    }
+  }
+  return ordered.filter((s) => picked.has(s));
+}
+
 function firstSentence(text) {
   const s = text.split(/(?<=\.)\s/)[0];
   return s.length > 90 ? s.slice(0, 87) + '...' : s;
@@ -170,6 +490,16 @@ function pickSkills(skills, names) {
   const unknown = names.filter((n) => !byName.has(n));
   if (unknown.length) throw new UsageError(`Unknown skill: ${unknown.join(', ')}. Run "musyskills list" to see them.`);
   return [...new Set(names)].map((n) => byName.get(n));
+}
+
+/** --pack values as category names, or null when the flag is not used. */
+function parsePacks(values) {
+  if (!values) return null;
+  const list = [...new Set(values.flatMap((v) => v.split(',')).map((v) => v.trim().toLowerCase()).filter(Boolean))];
+  for (const p of list) {
+    if (!CATEGORIES.includes(p)) throw new UsageError(`Unknown pack "${p}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  return list;
 }
 
 function validateTools(tools) {
@@ -318,6 +648,61 @@ function warnMissingProfiles(home, profiles, log) {
 function report(log, dir, results) {
   log(`\n${dir.path} (${dir.labels.join(', ')})`);
   for (const r of results) {
-    log(r.action === 'skipped' ? `  skipped ${r.name}: ${REASONS[r.reason]}` : `  ${r.action} ${r.name}`);
+    log(r.action === 'skipped' ? `  skipped ${r.name}: ${REASONS[r.reason].replace('<name>', r.name)}` : `  ${r.action} ${r.name}`);
   }
+}
+
+/**
+ * Fetches a GitHub skill, shows it with a risk scan, and asks the user to type
+ * its name. Returns a skill ready for installSkills, staged in a temp folder.
+ */
+async function prepareRemote(spec, bundled, { log, ask, env, fetch }) {
+  const src = parseSource(spec);
+  if (bundled.some((s) => s.name === src.name)) {
+    throw new UsageError(`${src.source} is named "${src.name}", like a bundled skill. Install the bundled one, or rename the folder.`);
+  }
+  if (!NAME_PATTERN.test(src.name) || src.name.length > MAX_NAME_LENGTH) {
+    throw new UsageError(`"${src.name}" is not a valid skill name. Skill folders use lowercase letters, digits, and single hyphens.`);
+  }
+  const { commit, files } = await fetchSkill(src, { fetch, token: env.GITHUB_TOKEN });
+  const notes = lintSkill({ name: src.name, files }, { knownSkills: new Set([...bundled.map((s) => s.name), src.name]) });
+  const risks = scanRisks(files);
+
+  log(`\n${src.source} at commit ${commit.slice(0, 7)} (${commit})`);
+  log(`Files: ${Object.entries(files).map(([f, t]) => `${f} (${Buffer.byteLength(t)} bytes)`).join(', ')}`);
+  if (risks.length) {
+    log(`\nWarnings (${risks.length}): read these lines before you install.`);
+    for (const r of risks) log(`  ${r.file}:${r.line} ${r.message}`);
+  } else {
+    log('\nWarnings: none from the quick scan. That is not a review: read the skill below.');
+  }
+  if (notes.length) log(`Format notes: ${notes.length} difference(s) from the Musyskills format, for example: ${notes[0].message}`);
+  log(`\n----- ${src.name}/SKILL.md -----\n${files['SKILL.md'].trimEnd()}\n----- end of SKILL.md -----`);
+  const others = Object.keys(files).filter((f) => f !== 'SKILL.md');
+  if (others.length) log(`The other files (${others.join(', ')}) will be installed too; read them on GitHub at this commit.`);
+
+  const answer = (await ask(`\nThis skill will guide your agent. Type "${src.name}" to install it, or press Enter to cancel: `)) ?? '';
+  if (answer.trim() !== src.name) throw new Error('Cancelled: nothing was installed.');
+  const path = stageFiles(src.name, files);
+  return { name: src.name, description: '', category: '', path, source: src.source, commit, hash: hashStaged(path) };
+}
+
+/** Re-fetches a pinned GitHub skill and checks it still has the pinned hash. */
+async function fetchPinned(name, pin, { env, fetch }) {
+  const src = parseSource(`${pin.source}@${pin.commit}`);
+  const { commit, files } = await fetchSkill(src, { fetch, token: env.GITHUB_TOKEN });
+  const path = stageFiles(name, files);
+  const hash = hashStaged(path);
+  if (commit !== pin.commit || hash !== pin.hash) {
+    rmSync(dirname(path), { recursive: true, force: true });
+    throw new Error(
+      `${name} from ${pin.source} at ${pin.commit.slice(0, 7)} does not match the hash in ${CONFIG}. Nothing was installed. ` +
+        `If you trust the new content, review it and run: musyskills add ${pin.source}@${pin.commit}`,
+    );
+  }
+  return { name, description: '', category: '', path, source: pin.source, commit, hash };
+}
+
+function cleanupRemote(remote) {
+  for (const s of remote) rmSync(dirname(s.path), { recursive: true, force: true });
 }

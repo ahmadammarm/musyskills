@@ -2,6 +2,8 @@
 name: explain-changes
 description: Summarize and explain the current uncommitted or unpushed code changes in a repository, in plain language, regardless of language or framework. Use whenever the user asks "what did I change," "explain my changes," "summarize this diff," or wants a recap before writing a commit message or PR description.
 argument-hint: <branch-or-scope-to-explain>
+metadata:
+  category: development
 ---
 
 # explain-changes
@@ -19,6 +21,8 @@ Activate this skill when the user:
 - Asks for a changelog entry or release note based on the current diff.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before producing any explanation, perform the following in order:
 

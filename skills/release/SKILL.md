@@ -2,6 +2,8 @@
 name: release
 description: Cut a new release from the changes recorded under [Unreleased] in CHANGELOG.md. Picks the Semantic Versioning bump, moves the changelog entries into a dated version section, syncs version files, creates the release commit and an annotated tag, pushes after confirmation, and publishes release notes. Use whenever the user asks to "make a release," "cut a release," "bump the version," "tag a new version," or "publish vX.Y.Z."
 argument-hint: <version-or-bump-type>
+metadata:
+  category: development
 ---
 
 # release
@@ -18,6 +20,8 @@ Activate this skill when the user:
 - Passes a version (`v1.4.0`) or a bump type (`patch`, `minor`, `major`) as an argument.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before changing anything, perform the following in order:
 

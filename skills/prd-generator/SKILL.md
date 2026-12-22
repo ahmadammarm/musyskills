@@ -2,6 +2,8 @@
 name: prd-generator
 description: Generate a structured Product Requirements Document (PRD) by interviewing the user about a new feature or product idea, and save the result as a markdown file. Use whenever the user asks to write a PRD or define product requirements.
 argument-hint: <feature-idea-or-topic>
+metadata:
+  category: development
 ---
 
 # prd-generator
@@ -18,6 +20,8 @@ Activate this skill when the user:
 - Asks to define, specify, or formalize a new feature's requirements before coding.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before beginning the interview process, the agent must:
 1. Search the workspace for a PRD template (e.g., `docs/PRD_TEMPLATE.md` or `.github/PRD_TEMPLATE.md`). If found, use its structure as the target format.

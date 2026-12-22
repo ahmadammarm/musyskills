@@ -2,6 +2,8 @@
 name: skill-name
 description: One or two sentences on what the skill does and when to use it. Include the phrases a user would actually say, because the agent uses this text to decide when to run the skill.
 argument-hint: <what-the-user-can-pass>
+metadata:
+  category: development
 ---
 
 # skill-name
@@ -17,6 +19,8 @@ Activate this skill when the user:
 - Says "..." or any similar phrase.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before doing anything, perform the following in order:
 

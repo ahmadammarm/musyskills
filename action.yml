@@ -1,0 +1,64 @@
+name: Musyskills
+description: Check agent skills with musyskills lint, and check installed skills against musyskills.json with musyskills verify.
+author: ahmadammarm
+branding:
+  icon: check-square
+  color: gray-dark
+
+inputs:
+  path:
+    description: Skill folders to lint (a skill folder or a folder of skills), separated by spaces. Set to an empty string to skip linting.
+    required: false
+    default: skills
+  verify:
+    description: Set to "true" to also run musyskills verify against the project's musyskills.json.
+    required: false
+    default: 'false'
+  version:
+    description: The musyskills version to run, such as 2.2.0. Default - the version in musyskills.json if there is one, otherwise the latest 2.x.
+    required: false
+    default: ''
+  working-directory:
+    description: The folder to run in.
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
+    - name: Pick the musyskills version
+      id: version
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        REQUESTED: ${{ inputs.version }}
+      run: |
+        version="$REQUESTED"
+        if [ -z "$version" ] && [ -f musyskills.json ]; then
+          version=$(node -p "require('./musyskills.json').version || ''")
+        fi
+        echo "version=${version:-2}" >> "$GITHUB_OUTPUT"
+
+    - name: Lint skills
+      if: inputs.path != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MUSYSKILLS_VERSION: ${{ steps.version.outputs.version }}
+        SKILL_PATHS: ${{ inputs.path }}
+      run: |
+        # SKILL_PATHS is a space-separated list, so it is split on purpose.
+        # shellcheck disable=SC2086
+        npx --yes "musyskills@${MUSYSKILLS_VERSION}" lint $SKILL_PATHS
+
+    - name: Verify installed skills
+      if: inputs.verify == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MUSYSKILLS_VERSION: ${{ steps.version.outputs.version }}
+      run: npx --yes "musyskills@${MUSYSKILLS_VERSION}" verify

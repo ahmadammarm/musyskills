@@ -1,16 +1,19 @@
 ---
 import { NPM, REPO, url } from '../lib/site';
+import { getLang, useTranslations } from '../i18n/ui';
+
+const t = useTranslations(getLang(Astro.url));
 ---
 
 <footer class="border-t border-line">
   <div
     class="container-site flex flex-col gap-3 py-8 font-mono text-[12px] text-muted sm:flex-row sm:items-center sm:justify-between"
   >
-    <p>Musyskills · Must be yours skills · MIT License</p>
+    <p>{t('footer.tagline')}</p>
     <ul class="flex gap-5">
       <li><a href={REPO} class="transition-colors hover:text-fg">GitHub</a></li>
       <li><a href={NPM} class="transition-colors hover:text-fg">npm</a></li>
-      <li><a href={url('changelog/')} class="transition-colors hover:text-fg">Changelog</a></li>
+      <li><a href={url('changelog/')} class="transition-colors hover:text-fg">{t('nav.changelog')}</a></li>
     </ul>
   </div>
 </footer>

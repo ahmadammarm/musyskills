@@ -2,6 +2,8 @@
 name: apply-review-feedback
 description: Implement fixes for existing code review comments or requested changes on a pull request or diff, across any language or framework. Use whenever the user pastes review comments, says "address this feedback," "fix review comments," or references reviewer requests that need to be implemented.
 argument-hint: <review-comment-or-thread>
+metadata:
+  category: development
 ---
 
 # apply-review-feedback
@@ -18,6 +20,8 @@ Activate this skill when the user:
 - References a specific pull request review thread and wants the code changes applied locally.
 
 ## Pre-flight Checks
+
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
 
 Before touching any file, perform the following checks in order:
 

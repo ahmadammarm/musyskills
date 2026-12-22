@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v2.2.0] - 2026-12-22
+
+### Added
+- CLI: `musyskills new <name>` starts a skill from the Musyskills template. `--category` sets its category and `--reference` also creates `REFERENCE.md`.
+- CLI: `musyskills lint [path...]` checks skills you wrote, one folder or a folder of them, with the same rules as this repository. `--known <dir>` adds other skills that slash commands may name.
+- CLI: `musyskills add` with no names in a terminal lists the skills by category and asks which to install, by number, range, name, category, or `all`.
+- Skills: every skill has a category (`development`, `marketing`, `product`, or `support`) in `metadata.category`.
+- Skills: a skill may keep checklists, tables, and sources in `REFERENCE.md` next to `SKILL.md`. New template in `templates/REFERENCE.md`.
+- Website docs: a "Write your own skill" section, the picker, and the new commands in the command reference.
+- CLI: in a project, `add` records the skills, tools, and musyskills version in `musyskills.json`, and `remove` takes skills out of it. `--no-save` skips this.
+- CLI: `musyskills install` installs everything listed in `musyskills.json`. If the file was written by another musyskills version, it stops and prints the exact `npx musyskills@<version> install` command.
+- CLI: `musyskills verify` checks that every skill in `musyskills.json` is installed, current, and not edited, and exits with 1 otherwise, for CI.
+- CLI: `musyskills diff <skill>` shows how an installed skill differs from the copy in this version.
+- CLI: `--pack <category>` with `add` or `list` covers every skill in a category.
+- Skills: every skill reads a `SKILL.local.md` file next to it first, so a team can add project rules without editing the skill.
+- Website docs: sharing skills with a team, committing them or installing from `musyskills.json`, checking them in CI, `SKILL.local.md`, `diff`, and packs.
+- Skills: `security-check` runs a read-only security review of the current changes or the whole repository: secrets, vulnerable dependencies, the OWASP Top 10 2025, insecure defaults, and prompt injection in agent instruction files. Every finding is verified before it is reported, and secrets are masked. Checklists and sources are in its `REFERENCE.md`.
+- Skills: `debug-investigate` reproduces a bug, gathers evidence, and proves the root cause one hypothesis at a time before any code changes, then fixes it with a regression test only after the user confirms.
+- Skills: `write-tests` writes tests for the current changes or a named target with the project's own framework, locations, and helpers, one behavior per test, and runs them and the suite.
+- Skills: `dependency-upgrade` lists outdated packages, upgrades them in groups (each major on its own, only after confirmation and a read of its release notes), and runs the tests and the build after every group.
+- Skills: `changelog-entry` adds the current changes under `[Unreleased]` in the changelog's own style, sorted into Keep a Changelog types and only from what the diff shows, so `/release` has accurate notes.
+- Skills: `onboarding-guide` explores the codebase and writes `ONBOARDING.md` for new contributors: setup, how to run and test, an architecture map, key flows with `file:line` anchors, conventions, and first tasks, with every command and path checked.
+- Skills: `adr-writer` records an architecture decision as a numbered ADR in the repository's ADR folder (MADR for new folders), asking only for what is missing and never inventing options or reasons.
+- Marketing skills: `release-announcement` turns a release's changelog into blog, social, and email drafts; `landing-copy` writes landing page copy with a claim-to-evidence table; `seo-meta` audits and writes titles, descriptions, canonical URLs, Open Graph, and X card tags. They write drafts only and never publish.
+- Product skills: `user-stories` breaks a PRD into INVEST stories with Given/When/Then acceptance criteria; `feedback-triage` groups feedback into themes with counts, real quotes, and suggested priorities; `meeting-to-tasks` turns notes or a transcript into decisions, action items, and open questions, and never guesses an owner or a date.
+- Support skills: `faq-from-issues` builds an FAQ from questions in closed issues and support threads, with answers checked against the current code; `docs-from-code` writes or updates user docs from the code's public interface and reports where the docs drifted.
+- Website docs and README: the four packs, and the `list` sample with all 23 skills.
+- Website: search and pack filters on the skills list, a pack badge, "Try saying" example phrases, and the rendered `REFERENCE.md` on every skill page, and a skill builder (`/builder/`) that writes `SKILL.md` and `REFERENCE.md` in the browser and checks them with the CLI's linter as you type.
+- CLI: `musyskills add github:owner/repo/path[@ref]` installs a skill from GitHub. It resolves the ref to one commit, downloads at most 50 text files (1 MB), scans them for warning signs such as pipe-to-shell commands, credential reads, collection URLs, hidden Unicode, and instructions to skip confirmation, shows `SKILL.md`, and installs only after you type the skill's name. `musyskills.json` pins the commit and a content hash; `install` refuses changed content and `update` never moves the pin. `GITHUB_TOKEN` is used when set.
+- CLI: `musyskills mcp` serves every skill as an MCP prompt, and every skill file as a resource, over stdio, for MCP clients without a skills folder. No dependencies.
+- GitHub Action: `uses: ahmadammarm/musyskills@v2` lints skill folders and, with `verify: true`, checks installed skills against `musyskills.json`. Releases move the `v2` tag.
+- Behavior evals in `evals/`: each case runs Claude Code with one skill in a throwaway git repository and checks what it did (no push, no tag, files unchanged, what it said). First cases cover `push-to-origin`, `pr-draft`, `release`, `security-check`, and `debug-investigate`. Run `npm run eval` locally or the manual Evals workflow; CI validates the cases and builds their fixtures for free.
+- Website docs: skills from GitHub, the GitHub Action, and the MCP server.
+
+### Changed
+- CLI: `list` shows each skill's category.
+- CLI: `SKILL.local.md` never counts as an edit, is kept when a skill is updated or reinstalled with `--force`, and a skill that has one is only removed with `--force`. A folder that holds only `SKILL.local.md` counts as not installed.
+- CLI: `update` in a project also moves the version in `musyskills.json`.
+- CLI: a skill skipped because it was edited now points to `musyskills diff <name>`.
+- The repository validator now uses the same skill checks as `musyskills lint`.
+
 ## [v2.1.0] - 2026-11-02
 
 ### Added

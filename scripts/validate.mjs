@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Checks that every skill follows the repository format and that the README
+// Checks that every skill follows the repository format (rules shared with
+// `musyskills lint` in packages/cli/src/lint.js) and that the README
 // lists exactly the skills present in skills/. (The website builds its skill
 // pages from skills/ directly, so it cannot drift.)
 // Usage: node scripts/validate.mjs   (Node 24+, exit code 1 on any problem)
@@ -7,39 +8,13 @@
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lintSkill } from '../packages/cli/src/lint.js';
+import { readSkillFiles } from '../packages/cli/src/skills.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const REQUIRED_FIELDS = ['name', 'description', 'argument-hint'];
-const REQUIRED_SECTIONS = ['Purpose', 'Trigger', 'Pre-flight Checks', 'Workflow', 'Rules', 'Output Format'];
-
 const errors = [];
 const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 const read = (rel) => readFileSync(join(root, rel), 'utf8').replace(/\r\n/g, '\n');
-
-function parseFrontmatter(text) {
-  const match = text.match(/^---\n([\s\S]*?)\n---\n/);
-  if (!match) return null;
-  const fields = {};
-  for (const line of match[1].split('\n')) {
-    const kv = line.match(/^([\w-]+):\s*(.*)$/);
-    if (kv) fields[kv[1]] = kv[2].trim();
-  }
-  return fields;
-}
-
-// Slash commands written as `/name` must name a real skill.
-function checkSlashCommands(file, text, skills) {
-  for (const [, cmd] of text.matchAll(/`\/([a-z][a-z0-9-]*)`/g)) {
-    if (!skills.has(cmd)) fail(file, `slash command \`/${cmd}\` does not match any skill folder`);
-  }
-}
-
-// This repository ships no agents, so a skill must not depend on one.
-function checkAgentReferences(file, text) {
-  for (const [ref] of text.matchAll(/\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-agent\b/gi)) {
-    fail(file, `references "${ref}", but this repository does not ship any agents`);
-  }
-}
 
 const skillsDir = join(root, 'skills');
 const skillNames = readdirSync(skillsDir)
@@ -48,27 +23,9 @@ const skillNames = readdirSync(skillsDir)
 const skills = new Set(skillNames);
 
 for (const name of skillNames) {
-  const rel = `skills/${name}/SKILL.md`;
-  if (!existsSync(join(root, rel))) {
-    fail(rel, 'missing SKILL.md');
-    continue;
+  for (const p of lintSkill({ name, files: readSkillFiles(join(skillsDir, name)) }, { knownSkills: skills })) {
+    fail(`skills/${name}/${p.file}`, p.message);
   }
-  const text = read(rel);
-  const fm = parseFrontmatter(text);
-  if (!fm) {
-    fail(rel, 'missing YAML frontmatter delimited by --- lines');
-  } else {
-    for (const field of REQUIRED_FIELDS) {
-      if (!fm[field]) fail(rel, `frontmatter is missing "${field}"`);
-    }
-    if (fm.name && fm.name !== name) fail(rel, `frontmatter name "${fm.name}" must equal folder name "${name}"`);
-  }
-  const headings = new Set([...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim()));
-  for (const section of REQUIRED_SECTIONS) {
-    if (!headings.has(section)) fail(rel, `missing section "## ${section}"`);
-  }
-  checkSlashCommands(rel, text, skills);
-  checkAgentReferences(rel, text);
 }
 
 function compareLists(file, listed, what) {
