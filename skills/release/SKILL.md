@@ -21,6 +21,8 @@ Activate this skill when the user:
 
 ## Pre-flight Checks
 
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 Before changing anything, perform the following in order:
 
 1. Run `git status`. If there are uncommitted changes, stop and ask the user to commit or stash them first. A release must contain only committed work.

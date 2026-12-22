@@ -22,6 +22,8 @@ Demo.
 
 ## Pre-flight Checks
 
+If a \`SKILL.local.md\` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 1. Check things.
 ${extra}
 ## Workflow
@@ -135,4 +137,9 @@ test('SKILL.local.md is ignored', () => {
 
 test('missing SKILL.md is reported', () => {
   assert.deepEqual(lint({}), [{ file: 'SKILL.md', message: 'missing SKILL.md' }]);
+});
+
+test('missing SKILL.local.md instruction is reported', () => {
+  const text = valid('demo').replace(/^If a `SKILL\.local\.md`.*\n\n/m, '');
+  assert.ok(messages(lint({ 'SKILL.md': text })).includes('does not tell the agent to read SKILL.local.md'));
 });

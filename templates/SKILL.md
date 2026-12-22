@@ -20,6 +20,8 @@ Activate this skill when the user:
 
 ## Pre-flight Checks
 
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 Before doing anything, perform the following in order:
 
 1. Read-only checks that gather context (for example, `git status`).

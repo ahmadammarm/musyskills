@@ -31,6 +31,8 @@ Determine the mode before starting:
 
 ## Pre-flight Checks
 
+If a `SKILL.local.md` file exists in this skill's folder, read it first. Its project rules add to this skill and win where they conflict.
+
 Before exploring the project, perform the following in order:
 
 1. Run `git status` to confirm the current branch and working-tree state.

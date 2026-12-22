@@ -16,6 +16,9 @@ export function bundledSkillsDir() {
 
 export { parseFrontmatter };
 
+/** Project rules a team adds to an installed skill. Never hashed, overwritten, or silently deleted. */
+export const LOCAL_FILE = 'SKILL.local.md';
+
 /** Skill templates: bundled next to src/ when published, else the repository's templates/. */
 export function templatesDir() {
   const bundled = join(here, '..', 'templates');
@@ -58,6 +61,7 @@ function walk(dir) {
 export function hashDir(dir) {
   const h = createHash('sha256');
   for (const file of walk(dir)) {
+    if (relative(dir, file) === LOCAL_FILE) continue;
     h.update(relative(dir, file).split('\\').join('/'));
     h.update('\0');
     h.update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
