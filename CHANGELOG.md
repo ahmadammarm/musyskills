@@ -33,14 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support skills: `faq-from-issues` builds an FAQ from questions in closed issues and support threads, with answers checked against the current code; `docs-from-code` writes or updates user docs from the code's public interface and reports where the docs drifted.
 - Website docs and README: the four packs, and the `list` sample with all 23 skills.
 - Website: search and pack filters on the skills list, a pack badge, "Try saying" example phrases, and the rendered `REFERENCE.md` on every skill page, and a skill builder (`/builder/`) that writes `SKILL.md` and `REFERENCE.md` in the browser and checks them with the CLI's linter as you type.
-- Website: an Indonesian version under `/id/` with a language switch in the header. Skill text and the changelog stay in English.
 - CLI: `musyskills add github:owner/repo/path[@ref]` installs a skill from GitHub. It resolves the ref to one commit, downloads at most 50 text files (1 MB), scans them for warning signs such as pipe-to-shell commands, credential reads, collection URLs, hidden Unicode, and instructions to skip confirmation, shows `SKILL.md`, and installs only after you type the skill's name. `musyskills.json` pins the commit and a content hash; `install` refuses changed content and `update` never moves the pin. `GITHUB_TOKEN` is used when set.
 - CLI: `musyskills mcp` serves every skill as an MCP prompt, and every skill file as a resource, over stdio, for MCP clients without a skills folder. No dependencies.
 - GitHub Action: `uses: ahmadammarm/musyskills@v2` lints skill folders and, with `verify: true`, checks installed skills against `musyskills.json`. Releases move the `v2` tag.
 - Behavior evals in `evals/`: each case runs Claude Code with one skill in a throwaway git repository and checks what it did (no push, no tag, files unchanged, what it said). First cases cover `push-to-origin`, `pr-draft`, `release`, `security-check`, and `debug-investigate`. Run `npm run eval` locally or the manual Evals workflow; CI validates the cases and builds their fixtures for free.
 - Website docs: skills from GitHub, the GitHub Action, and the MCP server.
 - Website: the skill builder quotes a description or argument hint that YAML would misread (a colon, a `#`, a leading bracket or quote), so the agent reads it exactly as typed.
-- Website: the docs page in Indonesian at `/id/docs/`.
 
 ### Changed
 - CLI: `list` shows each skill's category.

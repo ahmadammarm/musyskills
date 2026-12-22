@@ -43,7 +43,6 @@ const code = (text: string) => `<code class="font-mono text-[13px] text-fg">${te
           <span aria-hidden="true" data-decrypt="700">{skill.id}</span>
         </h1>
         <p class="mt-4 max-w-[42rem] text-[16px] leading-7 text-muted" lang="en">{skill.data.description}</p>
-        {lang !== 'en' && <p class="mt-2 text-[13px] text-muted">{t('skill.englishOnly')}</p>}
 
         <div class="mt-8 grid grid-cols-1 gap-3">
           <Command lines={[`npx musyskills add ${skill.id}`]} />
