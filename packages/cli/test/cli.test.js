@@ -1,11 +1,11 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { main, UsageError } from '../src/cli.js';
+import { main, UsageError, pickFromList } from '../src/cli.js';
 import { listSkills } from '../src/skills.js';
 
 let root, cwd, home, out;
@@ -209,4 +209,149 @@ test('bin prints help and exits 2 on usage errors', () => {
   const bad = spawnSync(process.execPath, [bin, 'add', 'nope'], { encoding: 'utf8', cwd });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /Unknown skill/);
+});
+
+// --- Authoring: lint and new -------------------------------------------------
+
+const validSkill = (name, extra = '') => `---
+name: ${name}
+description: A demo skill used in tests.
+argument-hint: <anything>
+metadata:
+  category: development
+---
+
+# ${name}
+
+## Purpose
+
+Demo.
+
+## Trigger
+
+- Runs the slash command \`/${name}\`.
+
+## Pre-flight Checks
+
+1. Check things.
+${extra}
+## Workflow
+
+Do things.
+
+## Rules
+
+- Never break things.
+
+## Output Format
+
+A report.
+`;
+const writeSkill = (dir, name, text = validSkill(name)) => {
+  mkdirSync(join(dir, name), { recursive: true });
+  writeFileSync(join(dir, name, 'SKILL.md'), text);
+};
+
+test('lint passes a valid skill folder', async () => {
+  writeSkill(cwd, 'demo');
+  await run('lint', 'demo');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('lint checks every skill folder below a path', async () => {
+  writeSkill(join(cwd, 'skills'), 'one');
+  writeSkill(join(cwd, 'skills'), 'two');
+  await run('lint', 'skills');
+  assert.ok(out.includes('OK: 2 skills checked.'), out.join('\n'));
+});
+
+test('lint reports problems and fails', async () => {
+  writeSkill(cwd, 'demo', validSkill('demo').replace('## Rules\n', ''));
+  await assert.rejects(run('lint', 'demo'), /1 problem/);
+  assert.ok(out.some((l) => l.includes('demo/SKILL.md: missing section "## Rules"')), out.join('\n'));
+});
+
+test('lint lets slash commands name bundled skills', async () => {
+  writeSkill(cwd, 'demo', validSkill('demo', '2. Then run `/pr-draft`.\n'));
+  await run('lint', 'demo');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('lint with no skills is a usage error', async () => {
+  mkdirSync(join(cwd, 'empty'));
+  await assert.rejects(run('lint', 'empty'), UsageError);
+});
+
+test('new scaffolds a skill that passes lint', async () => {
+  await run('new', 'my-skill');
+  const text = readFileSync(join(cwd, 'my-skill', 'SKILL.md'), 'utf8');
+  assert.match(text, /^name: my-skill$/m);
+  assert.match(text, /^  category: development$/m);
+  out = [];
+  await run('lint', 'my-skill');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('new --reference --category marketing also passes lint', async () => {
+  await run('new', 'launch-post', '--reference', '--category', 'marketing');
+  const text = readFileSync(join(cwd, 'launch-post', 'SKILL.md'), 'utf8');
+  assert.ok(existsSync(join(cwd, 'launch-post', 'REFERENCE.md')));
+  assert.match(text, /`REFERENCE\.md`/);
+  assert.match(text, /^  category: marketing$/m);
+  out = [];
+  await run('lint', 'launch-post');
+  assert.ok(out.includes('OK: 1 skill checked.'), out.join('\n'));
+});
+
+test('new refuses bad names and existing folders', async () => {
+  for (const name of ['My Skill', '../x', 'a--b']) {
+    await assert.rejects(run('new', name), UsageError, name);
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+  await run('new', 'dup');
+  await assert.rejects(run('new', 'dup'), UsageError);
+});
+
+test('new rejects an unknown category', async () => {
+  await assert.rejects(run('new', 'x', '--category', 'sales'), (e) => e instanceof UsageError && /development, marketing, product, support/.test(e.message));
+  assert.deepEqual(readdirSync(cwd), []);
+});
+
+// --- Interactive picker and categories --------------------------------------
+
+const fake = [
+  { name: 'a', category: 'development' },
+  { name: 'b', category: 'development' },
+  { name: 'c', category: 'marketing' },
+];
+const names = (list) => list.map((s) => s.name);
+
+test('pickFromList understands numbers, ranges, names, categories, all', () => {
+  assert.deepEqual(names(pickFromList('1,3', fake)), ['a', 'c']);
+  assert.deepEqual(names(pickFromList('1-2', fake)), ['a', 'b']);
+  assert.deepEqual(names(pickFromList('c, a', fake)), ['a', 'c']);
+  assert.deepEqual(names(pickFromList('marketing', fake)), ['c']);
+  assert.deepEqual(names(pickFromList('all', fake)), ['a', 'b', 'c']);
+  assert.deepEqual(pickFromList('', fake), []);
+});
+
+test('pickFromList rejects bad input', () => {
+  for (const bad of ['9', '0', '3-1', 'zzz']) assert.throws(() => pickFromList(bad, fake), Error, bad);
+});
+
+test('add with no names asks which skills in a terminal', async () => {
+  const asked = await runAsking(['1'], 'add');
+  assert.ok(asked.some((q) => /Skills to install/.test(q)), asked.join('\n'));
+  const first = listSkills().filter((s) => s.category === 'development').sort((x, y) => x.name.localeCompare(y.name))[0];
+  assert.deepEqual(Object.keys(manifest(join(cwd, '.claude', 'skills')).skills), [first.name]);
+});
+
+test('a bad picker answer is asked again, then fails', async () => {
+  await assert.rejects(runAsking(['9', 'zzz', '3-1'], 'add'), UsageError);
+  assert.ok(!existsSync(join(cwd, '.claude')));
+});
+
+test('list shows the category', async () => {
+  await run('list');
+  assert.ok(out.some((l) => l.startsWith('pr-draft') && l.includes('development')), out.join('\n'));
 });

@@ -2,6 +2,8 @@
 name: project-explanation
 description: Understand a project comprehensively and explain it clearly to the user. Then (unless the user asks for no questions) ask which feature the user wants to develop, explain that feature in depth, and confirm whether the user wants to proceed with development. Trigger when the user asks to understand, explore, summarize, or explain a codebase/project, or asks "what features does this project have" or "help me understand this project".
 argument-hint: <project-name-or-feature>
+metadata:
+  category: development
 ---
 
 # project-explanation

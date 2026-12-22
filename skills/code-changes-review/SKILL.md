@@ -2,6 +2,8 @@
 name: code-changes-review
 description: Review modified or staged code for correctness, security, readability, DRY-ness, performance, and overall best practices, regardless of language or framework. Use whenever the user asks to review code, review a diff, review changes, or check code before committing/merging.
 argument-hint: <branch-or-file-to-review>
+metadata:
+  category: development
 ---
 
 # code-changes-review

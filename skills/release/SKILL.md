@@ -2,6 +2,8 @@
 name: release
 description: Cut a new release from the changes recorded under [Unreleased] in CHANGELOG.md. Picks the Semantic Versioning bump, moves the changelog entries into a dated version section, syncs version files, creates the release commit and an annotated tag, pushes after confirmation, and publishes release notes. Use whenever the user asks to "make a release," "cut a release," "bump the version," "tag a new version," or "publish vX.Y.Z."
 argument-hint: <version-or-bump-type>
+metadata:
+  category: development
 ---
 
 # release

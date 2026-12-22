@@ -1,11 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TOOLS, TOOL_NAMES, targetDir, normalizeProfile, profileSkillsDir, findProfiles } from './targets.js';
-import { listSkills } from './skills.js';
+import { listSkills, readSkillFiles, templatesDir } from './skills.js';
+import { CATEGORIES, MAX_NAME_LENGTH, NAME_PATTERN, lintSkill } from './lint.js';
 import { installSkills, readManifest, removeSkills, skillState } from './install.js';
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8'));
@@ -14,10 +15,12 @@ const HELP = `musyskills ${pkg.version} - install AI agent skills
 
 Usage:
   musyskills list                      List available skills
-  musyskills add <skill...> [--all]    Install skills
+  musyskills add <skill...> [--all]    Install skills (with no names, pick from a list)
   musyskills remove <skill...>         Remove skills installed by musyskills
   musyskills update                    Update installed skills to this version
   musyskills doctor                    Show where skills are installed and their state
+  musyskills new <name>                Start a new skill in ./<name> from the template
+  musyskills lint [path...]            Check skills you wrote (a skill folder or a folder of them)
 
 Options:
   -t, --tool <name>     claude, codex, cursor, antigravity (repeatable).
@@ -27,6 +30,9 @@ Options:
                         work for ~/.claude-work (repeatable). Without it, an
                         interactive terminal asks; otherwise ~/.claude is used.
   -a, --all             With add: install every skill
+      --known <dir>     With lint: a folder of other skills that slash commands may name
+      --category <c>    With new: development, marketing, product, or support
+      --reference       With new: also create REFERENCE.md
   -f, --force           Overwrite or remove skills you edited or did not install
                         with musyskills
   -h, --help            Show this help
@@ -68,6 +74,9 @@ export async function main(
         force: { type: 'boolean', short: 'f' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
+        known: { type: 'string', multiple: true },
+        category: { type: 'string' },
+        reference: { type: 'boolean' },
       },
     });
   } catch (e) {
@@ -87,11 +96,11 @@ export async function main(
   switch (command) {
     case 'list': {
       const width = Math.max(...skills.map((s) => s.name.length));
-      for (const s of skills) log(`${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+      for (const s of displayOrder(skills)) log(`${s.name.padEnd(width)}  ${(s.category || '-').padEnd(11)}  ${firstSentence(s.description)}`);
       return;
     }
     case 'add': {
-      const chosen = opts.all ? skills : pickSkills(skills, args);
+      const chosen = opts.all ? skills : args.length === 0 && ask ? await askSkills(skills, ask, log) : pickSkills(skills, args);
       if (chosen.length === 0) throw new UsageError('Name at least one skill, or use --all. Run "musyskills list" to see them.');
       const tools = await resolveTools(opts.tool, profiles, ctx, io);
       for (const dir of await resolveDirs(tools, ctx, { ...io, profiles, mode: 'ask' })) {
@@ -140,12 +149,79 @@ export async function main(
       }
       return;
     }
+    case 'new':
+      return newCommand(args, opts, { cwd, log });
+    case 'lint':
+      return lintCommand(args, opts.known, { cwd, log, bundled: skills });
     default:
       throw new UsageError(`Unknown command "${command}". Run "musyskills --help".`);
   }
 }
 
 export class UsageError extends Error {}
+
+function newCommand(args, { category = 'development', reference = false }, { cwd, log }) {
+  const [name, ...rest] = args;
+  if (!name || rest.length) throw new UsageError('Give one skill name, for example: musyskills new release-notes');
+  if (!NAME_PATTERN.test(name) || name.length > MAX_NAME_LENGTH) {
+    throw new UsageError(`"${name}" is not a valid skill name. Use lowercase letters, digits, and single hyphens, for example release-notes.`);
+  }
+  if (!CATEGORIES.includes(category)) {
+    throw new UsageError(`Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  const dir = join(cwd, name);
+  if (existsSync(dir)) throw new UsageError(`${name} already exists. Choose another name or remove the folder.`);
+
+  const fill = (file) => readFileSync(join(templatesDir(), file), 'utf8').replace(/\r\n/g, '\n').replaceAll('skill-name', name);
+  let skill = fill('SKILL.md').replace(/^( +category: )development$/m, `$1${category}`);
+  if (reference) {
+    skill = skill.replace(/^(2\. .*)$/m, "$1\n3. Read `REFERENCE.md` in this skill's folder before starting the Workflow.");
+  }
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'SKILL.md'), skill);
+  log(`Created ${name}/SKILL.md`);
+  if (reference) {
+    writeFileSync(join(dir, 'REFERENCE.md'), fill('REFERENCE.md'));
+    log(`Created ${name}/REFERENCE.md`);
+  }
+  log(`Next: edit SKILL.md, then run \`musyskills lint ${name}\`.`);
+}
+
+const hasSkill = (dir) => existsSync(join(dir, 'SKILL.md'));
+const subfolders = (dir) =>
+  existsSync(dir) && statSync(dir).isDirectory()
+    ? readdirSync(dir).filter((d) => statSync(join(dir, d)).isDirectory()).sort().map((d) => join(dir, d))
+    : [];
+
+/** Skill folders to lint: a path that is a skill, or the skill folders right below it. */
+function findSkillDirs(path) {
+  if (hasSkill(path)) return [path];
+  return subfolders(path).filter(hasSkill);
+}
+
+function lintCommand(paths, known = [], { cwd, log, bundled }) {
+  const dirs = [];
+  for (const p of paths.length ? paths : ['.']) {
+    const found = findSkillDirs(resolve(cwd, p));
+    if (found.length === 0) throw new UsageError(`No SKILL.md found in ${p}.`);
+    dirs.push(...found);
+  }
+  const knownSkills = new Set([
+    ...dirs.map((d) => basename(d)),
+    ...bundled.map((s) => s.name),
+    ...known.flatMap((k) => subfolders(resolve(cwd, k)).map((d) => basename(d))),
+  ]);
+  let problems = 0;
+  for (const dir of dirs) {
+    const name = basename(dir);
+    for (const p of lintSkill({ name, files: readSkillFiles(dir) }, { knownSkills })) {
+      problems++;
+      log(`${name}/${p.file}: ${p.message}`);
+    }
+  }
+  if (problems) throw new Error(`${problems} problem${problems === 1 ? '' : 's'} found.`);
+  log(`OK: ${dirs.length} skill${dirs.length === 1 ? '' : 's'} checked.`);
+}
 
 /** A question-asker over the terminal, or null when there is no terminal. */
 function makeAsk(stdin) {
@@ -158,6 +234,60 @@ function makeAsk(stdin) {
       rl.close();
     }
   };
+}
+
+/** Skills grouped by category (in CATEGORIES order), then by name: the order the picker numbers. */
+function displayOrder(skills) {
+  const rank = (s) => (CATEGORIES.includes(s.category) ? CATEGORIES.indexOf(s.category) : CATEGORIES.length);
+  return [...skills].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+async function askSkills(skills, ask, log) {
+  const ordered = displayOrder(skills);
+  const width = Math.max(...ordered.map((s) => s.name.length));
+  let group;
+  ordered.forEach((s, i) => {
+    if (s.category !== group) {
+      group = s.category;
+      log(`${group || 'other'}:`);
+    }
+    log(`  ${String(i + 1).padStart(2)}) ${s.name.padEnd(width)}  ${firstSentence(s.description)}`);
+  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const picked = pickFromList(await ask('Skills to install (numbers, ranges, names, a category, or all): '), ordered);
+      if (picked.length) return picked;
+      log('Pick at least one skill.');
+    } catch (e) {
+      log(e.message);
+    }
+  }
+  throw new UsageError('No skills chosen. Run again, or name them: musyskills add <skill...>');
+}
+
+/** "1,3-4, pr-draft, marketing" against the numbered list -> skills, in list order. */
+export function pickFromList(answer, ordered) {
+  const picked = new Set();
+  const byNumber = (n, part) => {
+    if (!Number.isInteger(n) || n < 1 || n > ordered.length) throw new Error(`There is no skill number ${part}.`);
+    return ordered[n - 1];
+  };
+  for (const part of String(answer).split(',').map((p) => p.trim().toLowerCase()).filter(Boolean)) {
+    const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (part === 'all') ordered.forEach((s) => picked.add(s));
+    else if (/^\d+$/.test(part)) picked.add(byNumber(Number(part), part));
+    else if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      if (from > to) throw new Error(`The range ${part} runs backwards; write it as ${to}-${from}.`);
+      for (let n = from; n <= to; n++) picked.add(byNumber(n, String(n)));
+    } else if (CATEGORIES.includes(part)) ordered.filter((s) => s.category === part).forEach((s) => picked.add(s));
+    else {
+      const skill = ordered.find((s) => s.name === part);
+      if (!skill) throw new Error(`Unknown choice "${part}". Use a number, a skill name, a category, or all.`);
+      picked.add(skill);
+    }
+  }
+  return ordered.filter((s) => picked.has(s));
 }
 
 function firstSentence(text) {

@@ -2,6 +2,8 @@
 name: explain-changes
 description: Summarize and explain the current uncommitted or unpushed code changes in a repository, in plain language, regardless of language or framework. Use whenever the user asks "what did I change," "explain my changes," "summarize this diff," or wants a recap before writing a commit message or PR description.
 argument-hint: <branch-or-scope-to-explain>
+metadata:
+  category: development
 ---
 
 # explain-changes

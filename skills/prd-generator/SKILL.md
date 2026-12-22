@@ -2,6 +2,8 @@
 name: prd-generator
 description: Generate a structured Product Requirements Document (PRD) by interviewing the user about a new feature or product idea, and save the result as a markdown file. Use whenever the user asks to write a PRD or define product requirements.
 argument-hint: <feature-idea-or-topic>
+metadata:
+  category: development
 ---
 
 # prd-generator
