@@ -13,7 +13,7 @@ Use only the package manager the lockfile shows. Upgrade commands change the man
 | Yarn 1 | `yarn.lock` | `yarn outdated` | `yarn upgrade <pkg>@<version>` | |
 | Yarn 2+ | `yarn.lock` with `.yarnrc.yml` | No built-in non-interactive list: compare each direct dependency with `yarn npm info <pkg> --fields version`. Leave `yarn upgrade-interactive` for the user; it is an interactive screen | `yarn up <pkg>@<version>` | |
 | Bun | `bun.lock` or `bun.lockb` | `bun outdated` | `bun add <pkg>@<version>` | |
-| pip with requirements | `requirements*.txt` | `pip list --outdated` | Edit the pinned version, then `pip install -r requirements.txt` | If `pip-compile` generates the file, edit the `.in` file and recompile |
+| pip with requirements | `requirements*.txt` | `pip list --outdated` (with the project's virtual environment active; otherwise it lists the wrong packages) | Edit the pinned version, then `pip install -r requirements.txt` | If `pip-compile` generates the file, edit the `.in` file and recompile |
 | uv | `uv.lock` | `uv tree --outdated` | `uv add <pkg>==<version>` or `uv lock --upgrade-package <pkg>` | |
 | Poetry | `poetry.lock` | `poetry show --outdated` | `poetry add <pkg>@<version>` | |
 | Cargo | `Cargo.lock` | `cargo outdated` if installed | `cargo update -p <pkg>` (within the range) or edit `Cargo.toml` for a major | |

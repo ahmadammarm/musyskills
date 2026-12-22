@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { main, UsageError, pickFromList } from '../src/cli.js';
 import { listSkills } from '../src/skills.js';
+import { CATEGORIES } from '../src/lint.js';
 
 let root, cwd, home, out;
 const opts = (extra = {}) => ({ cwd, home, env: {}, log: (s = '') => out.push(String(s)), stdin: { isTTY: false }, ...extra });
@@ -583,10 +584,16 @@ test('--pack with an unknown name is a usage error', async () => {
   await assert.rejects(run('list', '--pack', 'sales'), UsageError);
 });
 
-test('an empty pack says so', async () => {
-  await assert.rejects(run('add', '--pack', 'marketing'), /No skills in the marketing pack yet/);
-  await run('list', '--pack', 'marketing');
-  assert.ok(out.includes('No skills in the marketing pack yet.'));
+test('every category ships at least one skill', () => {
+  for (const category of CATEGORIES) {
+    assert.ok(listSkills().some((s) => s.category === category), `no ${category} skills`);
+  }
+});
+
+test('add --pack with two packs installs both, and only them', async () => {
+  await run('add', '--pack', 'marketing', '--pack', 'support');
+  const expected = listSkills().filter((s) => ['marketing', 'support'].includes(s.category)).map((s) => s.name).sort();
+  assert.deepEqual(Object.keys(manifest(claudeDir()).skills).sort(), expected);
 });
 
 // --- Review fixes: team config edge cases --------------------------------------

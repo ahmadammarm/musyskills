@@ -51,7 +51,7 @@ Before exploring, perform the following in order:
 
 ### Step 5: Verify
 - Check that every command and path you plan to include exists.
-- Run read-only commands (for example, `--help`, listing tests, a type check) to confirm they work. Run install, build, or test commands only if the user agrees, since they can be slow or change files.
+- Run read-only commands (for example, `--help`, listing tests, a type check that writes no output, such as `tsc --noEmit`) to confirm they work. Run install, build, or test commands only if the user agrees, since they can be slow or change files.
 - Mark anything you could not verify as "(not verified)" in the guide.
 
 ### Step 6: Write the guide

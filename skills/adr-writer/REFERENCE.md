@@ -8,7 +8,7 @@ Each heading below is described in our own words. Optional sections can be left 
 
 ```markdown
 ---
-status: accepted
+status: <proposed | accepted>
 date: YYYY-MM-DD
 decision-makers: <names or roles>
 ---

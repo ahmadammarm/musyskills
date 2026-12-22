@@ -51,7 +51,7 @@ Before investigating, perform the following in order:
 - Write down one to three hypotheses, ranked by how well they explain all the evidence. For each, write the observation that would prove it and the one that would rule it out.
 
 ### Step 5: Test one hypothesis at a time
-- Use read-only probes: a debugger breakpoint, temporary logging, a narrowed input, or a check of a value. Change one thing per probe.
+- Use probes: a debugger breakpoint, temporary logging, a narrowed input, or a check of a value. Temporary logging is the only file edit allowed before the user confirms a fix, and it is removed afterwards even if the user declines the fix. Change one thing per probe.
 - Record each result. Move to the next hypothesis only when the current one is ruled out.
 - If three hypotheses fail, stop and go to Step 6 with what was ruled out. Repeated failures usually mean the mental model of the code is wrong, not that a fourth guess is needed.
 
@@ -61,7 +61,7 @@ Before investigating, perform the following in order:
 
 ### Step 7: Propose the fix and wait
 - Propose the smallest change that removes the root cause, and a regression test that fails today and will pass after the fix.
-- **Wait for the user's confirmation before editing any file.**
+- **Wait for the user's confirmation before editing any other file** (temporary logging from Step 5 is the only exception).
 
 ### Step 8: Fix and verify
 - After confirmation, write the regression test first and run it to see it fail.

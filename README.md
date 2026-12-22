@@ -4,6 +4,8 @@
 
 Each skill is a single `SKILL.md` file of plain Markdown that teaches your coding agent a workflow you already do every day: reviewing changes, drafting pull requests, committing safely, and cutting releases. The agent follows the same steps and safety checks every time, instead of improvising. Skills work with Claude Code, Codex, Cursor, and Antigravity.
 
+Skills come in four packs: **development** for everyday engineering work, and **marketing**, **product**, and **support** for the work around shipping software, such as release announcements, user stories, and FAQs. Install a whole pack with `npx musyskills add --pack <name>`.
+
 Website: **https://ahmadammarm.github.io/musyskills**
 
 ## Why skills
@@ -20,14 +22,22 @@ Coding agents can handle multi-step tasks, but without written guidance they ski
 | [code-changes-review](https://ahmadammarm.github.io/musyskills/skills/code-changes-review/) | Review uncommitted or staged code before merging |
 | [debug-investigate](https://ahmadammarm.github.io/musyskills/skills/debug-investigate/) | Find and prove a bug's root cause before changing any code |
 | [dependency-upgrade](https://ahmadammarm.github.io/musyskills/skills/dependency-upgrade/) | Upgrade dependencies in safe groups, reading breaking changes and testing each step |
+| [docs-from-code](https://ahmadammarm.github.io/musyskills/skills/docs-from-code/) | Write or update docs from the code's public interface and report drift |
 | [explain-changes](https://ahmadammarm.github.io/musyskills/skills/explain-changes/) | Summarize and explain the current diff in plain language |
+| [faq-from-issues](https://ahmadammarm.github.io/musyskills/skills/faq-from-issues/) | Build an FAQ from questions users ask in issues, with verified answers |
+| [feedback-triage](https://ahmadammarm.github.io/musyskills/skills/feedback-triage/) | Group user feedback into themes with counts, quotes, and priorities |
+| [landing-copy](https://ahmadammarm.github.io/musyskills/skills/landing-copy/) | Write landing page copy backed by features that exist in the code |
+| [meeting-to-tasks](https://ahmadammarm.github.io/musyskills/skills/meeting-to-tasks/) | Turn meeting notes into decisions, owned action items, and open questions |
 | [onboarding-guide](https://ahmadammarm.github.io/musyskills/skills/onboarding-guide/) | Explore a codebase and write ONBOARDING.md for new contributors |
 | [pr-draft](https://ahmadammarm.github.io/musyskills/skills/pr-draft/) | Draft or update a pull request title and description |
 | [prd-generator](https://ahmadammarm.github.io/musyskills/skills/prd-generator/) | Interview the user and save a structured Product Requirements Document |
 | [project-explanation](https://ahmadammarm.github.io/musyskills/skills/project-explanation/) | Explore and explain a codebase |
 | [push-to-origin](https://ahmadammarm.github.io/musyskills/skills/push-to-origin/) | Commit and push with mandatory confirmation and safety checks |
 | [release](https://ahmadammarm.github.io/musyskills/skills/release/) | Cut a versioned release from the changelog, with tag and release notes |
+| [release-announcement](https://ahmadammarm.github.io/musyskills/skills/release-announcement/) | Turn a release's changelog into blog, social, and email drafts |
 | [security-check](https://ahmadammarm.github.io/musyskills/skills/security-check/) | Read-only security review of changes or the whole repo, with verified findings |
+| [seo-meta](https://ahmadammarm.github.io/musyskills/skills/seo-meta/) | Write page titles, descriptions, Open Graph, and X card tags |
+| [user-stories](https://ahmadammarm.github.io/musyskills/skills/user-stories/) | Break a PRD into user stories with Given/When/Then acceptance criteria |
 | [write-tests](https://ahmadammarm.github.io/musyskills/skills/write-tests/) | Write tests for your changes with the project's own framework and conventions |
 
 Each link opens the skill's page on the website, generated from its `SKILL.md`. The source of every skill is in [`skills/`](skills/).

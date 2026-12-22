@@ -45,7 +45,7 @@ Newest releases go at the top, each as `## [x.y.z] - YYYY-MM-DD`, with only the 
 
 ## How release uses it
 
-The `/release` skill reads `[Unreleased]`, picks the next version from the types present (Removed or breaking Changed means a major bump, Added a minor, only Fixed a patch), moves the entries into a dated version section, and leaves an empty `[Unreleased]` behind. Accurate types here mean a correct version there.
+The `/release` skill reads `[Unreleased]`, picks the next version from the types present (Removed or breaking Changed means a major bump, Added a minor, only Fixed or Security a patch), moves the entries into a dated version section, and leaves an empty `[Unreleased]` behind. Accurate types here mean a correct version there.
 
 ## Sources
 

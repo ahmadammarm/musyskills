@@ -110,6 +110,7 @@ export async function main(
       const packs = parsePacks(opts.pack);
       if (packs) {
         const inPacks = skills.filter((s) => packs.includes(s.category));
+        // Defensive: every category ships skills today, but a new category may start empty.
         if (inPacks.length === 0) return log(`No skills in the ${packs.join(', ')} pack yet.`);
         const w = Math.max(...inPacks.map((s) => s.name.length));
         for (const s of displayOrder(inPacks)) log(`${s.name.padEnd(w)}  ${s.category.padEnd(11)}  ${firstSentence(s.description)}`);
@@ -125,6 +126,7 @@ export async function main(
       if (opts.all) chosen = skills;
       else if (packs) {
         const fromPacks = skills.filter((s) => packs.includes(s.category));
+        // Defensive, as in list: a new category may start empty.
         if (fromPacks.length === 0) throw new UsageError(`No skills in the ${packs.join(', ')} pack yet.`);
         const named = new Set(pickSkills(skills, args).map((s) => s.name));
         chosen = skills.filter((s) => named.has(s.name) || packs.includes(s.category));
