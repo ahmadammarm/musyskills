@@ -212,7 +212,12 @@ export async function main(
         report(log, dir, installSkills(dir.path, chosen, { version: pkg.version, force: opts.force }));
       }
       if (!any) log('No skills installed by musyskills were found. Use "musyskills add" first.');
-      if (pinned && any) writeConfig(cwd, { ...pinned, version: pkg.version });
+      // One version covers every tool in musyskills.json: move it only when all of them were updated.
+      const left = pinned ? pinned.tools.filter((t) => !tools.includes(t)) : [];
+      if (pinned && any && left.length === 0) writeConfig(cwd, { ...pinned, version: pkg.version });
+      else if (pinned && any && pinned.version !== pkg.version) {
+        log(`\n${CONFIG} still pins ${pinned.version}, because ${left.join(', ')} ${left.length === 1 ? 'was' : 'were'} not updated. Run "musyskills update" without --tool to move it.`);
+      }
       return;
     }
     case 'doctor': {
